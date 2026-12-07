@@ -105,9 +105,14 @@ scripts/changelog-section.sh 1.0.0-rc1      # Release-Notizen vorab ansehen
 git tag 1.0.0-rc1 && git push origin 1.0.0-rc1
 ```
 
-**Docker Hub:** Der Workflow pusht zusätzlich zu Docker Hub, sobald die Repository-Variable
-`DOCKERHUB_IMAGE` (geplant: `netinventors/gopensieve`) und die Secrets `DOCKERHUB_USERNAME` und
-`DOCKERHUB_TOKEN` gesetzt sind; ohne sie wird Docker Hub übersprungen.
+**Docker Hub** (`netinventors/gopensieve`): vorbereitet, noch nicht freigeschaltet. Steht die
+Repository-Variable `DOCKERHUB_ENABLED` auf `true`, pusht der Release-Workflow dieselben Tags zu Docker
+Hub, und `.github/workflows/dockerhub-description.yml` veröffentlicht die Beschreibung aus
+`.github/dockerhub/` (`README.md` für die ausführliche Beschreibung, `short-description.txt` mit höchstens
+100 Bytes). Beides braucht die Repository-Secrets `DOCKERHUB_USERNAME` und `DOCKERHUB_TOKEN`; das Pushen
+der Images braucht ein Token mit Lese- und Schreibrecht, das Aktualisieren der Beschreibung eines mit
+Lesen, Schreiben und Löschen und einen Benutzer mit Admin-Rechten auf dem Repository. Docker Hub löst
+keine relativen Links auf, deshalb verwendet die Beschreibung absolute URLs.
 
 ## Entscheidungen
 

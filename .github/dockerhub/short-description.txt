@@ -1,0 +1,1 @@
+Self-hosted MCP store for ideas and concepts: Git history per idea, read-only web UI in EN/DE

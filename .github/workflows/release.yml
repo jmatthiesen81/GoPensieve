@@ -12,10 +12,11 @@
 # Every push to the trunk branch canon publishes the untested state as edge
 # and sha-<commit>. Pull requests only run the tests and a test build.
 #
-# Docker Hub: set the repository variable DOCKERHUB_IMAGE (e.g.
-# netinventors/gopensieve) and the secrets DOCKERHUB_USERNAME and
-# DOCKERHUB_TOKEN; the same tags are then pushed there too. Without the
-# variable, Docker Hub is skipped.
+# Docker Hub (docker.io/netinventors/gopensieve): prepared, inactive until the
+# repository variable DOCKERHUB_ENABLED is "true". It needs the repository
+# secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN (access token with read &
+# write on the repository); the same tags are then pushed there too. The
+# description is published by dockerhub-description.yml.
 name: release
 
 on:
@@ -30,7 +31,8 @@ permissions:
 
 env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/gopensieve
-  DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
+  # Empty while Docker Hub is not enabled; metadata-action ignores empty lines.
+  DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_ENABLED == 'true' && 'docker.io/netinventors/gopensieve' || '' }}
 
 jobs:
   test:
