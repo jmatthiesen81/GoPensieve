@@ -1,0 +1,74 @@
+{{define "content"}}
+{{$d := .Data}}{{$q := $d.Query}}{{$L := .L}}{{$ws := .WS.ID}}{{$now := .Now}}
+{{$base := print "/w/" $ws "/ideas"}}
+<div class="page-head">
+  <div class="grow">
+    <div class="eyebrow">{{.WS.Name}}</div>
+    <h1>{{.L.T "ideas.title"}}</h1>
+    <p>{{.L.T "ideas.lead"}}</p>
+  </div>
+  {{if and (.Has "import") (ne .WS.Role "viewer")}}<a class="btn" href="/w/{{$ws}}/import">{{template "icon" "upload"}} {{.L.T "ideas.import"}}</a>{{end}}
+</div>
+
+<form class="filters" method="get" action="{{$base}}" role="search">
+  <div class="search">
+    {{template "icon" "search"}}
+    <label class="visually-hidden" for="q">{{.L.T "search.label"}}</label>
+    <input id="q" type="search" name="q" value="{{$q.Text}}" placeholder="{{.L.T "ideas.search_placeholder"}}" maxlength="200">
+  </div>
+  <label class="visually-hidden" for="tag">{{.L.T "ideas.filter_tag"}}</label>
+  <select id="tag" name="tag" data-autosubmit>
+    <option value="">{{.L.T "ideas.all_tags"}}</option>
+    {{range $d.Result.Tags}}<option value="{{.}}"{{if eq . $q.Tag}} selected{{end}}>#{{.}}</option>{{end}}
+  </select>
+  <label class="visually-hidden" for="sort">{{.L.T "ideas.sort"}}</label>
+  <select id="sort" name="sort" data-autosubmit>
+    <option value="updated"{{if eq $q.Sort "updated"}} selected{{end}}>{{.L.T "ideas.sort.updated"}}</option>
+    <option value="title"{{if eq $q.Sort "title"}} selected{{end}}>{{.L.T "ideas.sort.title"}}</option>
+    <option value="status"{{if eq $q.Sort "status"}} selected{{end}}>{{.L.T "ideas.sort.status"}}</option>
+  </select>
+  {{if $q.Status}}<input type="hidden" name="status" value="{{$q.Status}}">{{end}}
+  {{if $q.IncludeInactive}}<input type="hidden" name="all" value="1">{{end}}
+  <button class="btn primary" type="submit">{{.L.T "ideas.search"}}</button>
+</form>
+
+<nav class="chips" aria-label="{{.L.T "ideas.filter_status"}}">
+  <a class="chip" href="{{qs $base "q" $q.Text "tag" $q.Tag "sort" $q.Sort}}"{{if and (not $q.Status) (not $q.IncludeInactive)}} aria-current="true"{{end}}>{{.L.T "ideas.active"}}</a>
+  {{range $d.Statuses}}
+  <a class="chip" href="{{qs $base "q" $q.Text "tag" $q.Tag "sort" $q.Sort "status" (print .)}}"{{if eq . $q.Status}} aria-current="true"{{end}}>{{$L.T (print "status." .)}}</a>
+  {{end}}
+  <a class="chip" href="{{qs $base "q" $q.Text "tag" $q.Tag "sort" $q.Sort "all" "1"}}"{{if and $q.IncludeInactive (not $q.Status)}} aria-current="true"{{end}}>{{.L.T "ideas.everything"}}</a>
+</nav>
+
+{{if $d.Result.IndexStale}}<div class="flash error" role="status">{{template "icon" "alert"}}<span>{{.L.T "ideas.index_stale"}}</span></div>{{end}}
+<p class="small muted" role="status">{{.L.N "ideas.results" $d.Result.Total}}{{if $q.Text}} · {{.L.T "ideas.for" "query" $q.Text}}{{end}}</p>
+
+{{if $d.Result.Items}}
+<ul class="idea-list">
+  {{range $d.Result.Items}}
+  <li class="idea-item">
+    <h2><a href="{{ideaURL $ws .ID}}">{{.Title}}</a> {{template "status" (dict "L" $L "S" .Status)}}
+      {{if .Restricted}}<span class="lock" title="{{$L.T "idea.restricted_hint"}}">{{template "icon" "lock"}}</span>{{end}}</h2>
+    <span></span>
+    {{if .Snippet}}<div class="snippet">{{if .Path}}<span class="mono small muted">{{.Path}}</span> · {{end}}{{safeSnippet .Snippet}}</div>{{else}}<p>{{.Summary}}</p>{{end}}
+    <div class="meta">
+      {{template "tags" (dict "Tags" .Tags "WS" $ws)}}
+      <span class="meta-item">{{template "icon" "clock"}} {{$L.Ago .UpdatedAt $now}}</span>
+      <span class="meta-item">{{template "icon" "file"}} {{$L.N "idea.documents" .Documents}}</span>
+      {{if .OpenQuestions}}<span class="meta-item">{{template "icon" "question"}} {{$L.N "idea.open_questions" .OpenQuestions}}</span>{{end}}
+    </div>
+  </li>
+  {{end}}
+</ul>
+{{if gt $d.Result.Pages 1}}
+<nav class="pager" aria-label="{{.L.T "ideas.pagination"}}">
+  {{if gt $d.Result.Page 1}}<a class="btn sm" href="{{qs $base "q" $q.Text "tag" $q.Tag "sort" $q.Sort "page" (print (add $d.Result.Page -1))}}">{{.L.T "ideas.prev"}}</a>{{end}}
+  <span>{{.L.T "ideas.page" "page" $d.Result.Page "pages" $d.Result.Pages}}</span>
+  {{if lt $d.Result.Page $d.Result.Pages}}<a class="btn sm" href="{{qs $base "q" $q.Text "tag" $q.Tag "sort" $q.Sort "page" (print (add $d.Result.Page 1))}}">{{.L.T "ideas.next"}}</a>{{end}}
+</nav>
+{{end}}
+{{else}}
+<div class="empty"><img src="/static/img/logo-256.png" alt=""><p>{{if $q.Text}}{{.L.T "ideas.no_results"}}{{else}}{{.L.T "ideas.empty_filter"}}{{end}}</p></div>
+{{end}}
+{{end}}
+

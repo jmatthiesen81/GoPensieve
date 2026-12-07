@@ -1,0 +1,24 @@
+{{define "content"}}
+<div class="auth-page">
+  <section class="card auth-card" aria-labelledby="t">
+    <img class="auth-logo sm" src="/static/img/logo-256.png" alt="" width="120" height="120">
+    <h1 id="t">{{.L.T "auth.mfa.title"}}</h1>
+    <p class="lead">{{.L.T "auth.mfa.lead"}}</p>
+    {{with .Error}}<div class="warning-box" role="alert">{{template "icon" "alert"}}<span>{{.}}</span></div>{{end}}
+    <form method="post" action="/mfa">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input type="hidden" name="next" value="{{index .Data "Next"}}">
+      <div class="field">
+        <label for="code">{{.L.T "auth.mfa.code"}}</label>
+        <input id="code" class="otp" type="text" name="code" autocomplete="one-time-code" maxlength="20" required autofocus>
+        <p class="hint">{{.L.T "auth.mfa.recovery_hint"}}</p>
+      </div>
+      <button class="btn primary block" type="{{if .Demo}}button{{else}}submit{{end}}">{{.L.T "auth.mfa.submit"}}</button>
+    </form>
+    {{if not .Demo}}
+    <form method="post" action="/logout" class="auth-foot"><input type="hidden" name="csrf" value="{{.CSRF}}"><span></span><button class="btn sm" type="submit">{{.L.T "auth.mfa.cancel"}}</button></form>
+    {{end}}
+    <nav class="auth-langs" aria-label="{{.L.T "nav.language"}}">{{template "langlinks" .}}</nav>
+  </section>
+</div>
+{{end}}

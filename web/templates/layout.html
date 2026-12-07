@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="{{.L.Code}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#041733">
+<meta name="description" content="{{.L.T "meta.description"}}">
+<meta name="robots" content="noindex, nofollow">
+<title>{{if .Title}}{{.Title}} · {{end}}GoPensieve</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/static/img/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
+<link rel="stylesheet" href="{{asset "css/app.css"}}">
+<script src="{{asset "js/app.js"}}"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">{{.L.T "a11y.skip"}}</a>
+{{if .Demo}}<div class="demo-banner" role="note">{{.L.T "demo.banner"}}</div>{{end}}
+{{if .Chrome}}
+{{template "topbar" .}}
+<div class="shell">
+  {{template "sidebar" .}}
+  <main id="main" class="main" tabindex="-1">
+    {{with .Notice}}<div class="flash ok" role="status">{{template "icon" "decision"}}<span>{{.}}</span></div>{{end}}
+    {{with .Error}}<div class="flash error" role="alert">{{template "icon" "alert"}}<span>{{.}}</span></div>{{end}}
+    {{template "content" .}}
+    <footer class="footer">
+      <span>GoPensieve {{.Version}}</span>
+      <span>{{.L.T "footer.readonly"}}</span>
+      {{template "legal" .}}
+    </footer>
+  </main>
+</div>
+{{else}}
+<main id="main" tabindex="-1">{{template "content" .}}</main>
+{{if or .PrivacyURL .ImprintURL}}<footer class="legal-footer">{{template "legal" .}}</footer>{{end}}
+{{end}}
+</body>
+</html>

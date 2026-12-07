@@ -1,0 +1,25 @@
+{{define "content"}}
+{{$d := .Data}}{{$i := $d.Invitation}}
+<div class="auth-page">
+  <section class="card auth-card" aria-labelledby="t">
+    <img class="auth-logo" src="/static/img/logo-text-480.png" alt="GoPensieve" width="220" height="217">
+    <h1 id="t">{{.L.T "invite.title"}}</h1>
+    {{if $i.WorkspaceName}}<p class="lead">{{.L.T "invite.lead_workspace" "inviter" $i.InviterName "workspace" $i.WorkspaceName "role" (.L.T (print "role." $i.Role))}}</p>
+    {{else}}<p class="lead">{{.L.T "invite.lead_instance" "inviter" $i.InviterName}}</p>{{end}}
+    <p class="small muted center">{{.L.T "invite.for" "email" $i.Email}}</p>
+    {{if $d.SignedIn}}
+      {{if $d.WrongUser}}
+        <div class="warning-box">{{template "icon" "alert"}}<span>{{.L.T "invite.wrong_user" "email" $d.SignedInAs}}</span></div>
+      {{else}}
+        <form method="post" action="/invite/{{$d.Token}}"><input type="hidden" name="csrf" value="{{$d.CSRF}}">
+          <button class="btn primary block" type="submit">{{.L.T "invite.accept"}}</button></form>
+      {{end}}
+    {{else if $i.AccountExists}}
+      <a class="btn primary block" href="/login?next=/invite/{{$d.Token}}">{{.L.T "invite.login"}}</a>
+    {{else}}
+      <a class="btn primary block" href="/register?invite={{$d.Token}}">{{.L.T "invite.register"}}</a>
+    {{end}}
+    <nav class="auth-langs" aria-label="{{.L.T "nav.language"}}">{{template "langlinks" .}}</nav>
+  </section>
+</div>
+{{end}}

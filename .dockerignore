@@ -1,0 +1,16 @@
+.git
+.idea
+.codegraph
+.env
+.env.*
+volumes/
+backup/
+data/
+
+# Not needed to build the image.
+.github
+docs
+assets
+*.md
+compose*.yaml
+Makefile

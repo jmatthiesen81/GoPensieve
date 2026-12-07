@@ -1,0 +1,12 @@
+{{define "content"}}
+{{$d := .Data}}
+<div class="error-page{{if not .Chrome}} auth-page{{end}}">
+  <div{{if not .Chrome}} class="card auth-card"{{end}}>
+    <img src="/static/img/logo-256.png" alt="">
+    <div class="error-code">{{$d.Code}}</div>
+    <h1>{{$d.Title}}</h1>
+    <p class="muted">{{$d.Text}}</p>
+    <a class="btn primary" href="/">{{.L.T "error.home"}}</a>
+  </div>
+</div>
+{{end}}

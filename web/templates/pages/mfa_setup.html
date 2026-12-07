@@ -1,0 +1,49 @@
+{{define "content"}}
+{{$d := .Data}}
+{{if not .Chrome}}<div class="auth-page"><section class="card auth-card wide" aria-labelledby="t">{{else}}<div class="page-head"><div class="grow"><div class="eyebrow">{{.L.T "nav.personal"}}</div>{{end}}
+<h1 id="t">{{.L.T "mfa.title"}}</h1>
+{{if .Chrome}}</div></div><section class="card card-pad">{{end}}
+{{with .Error}}<div class="warning-box" role="alert">{{template "icon" "alert"}}<span>{{.}}</span></div>{{end}}
+{{if eq $d.Step "codes"}}
+  <p>{{.L.T "mfa.codes_lead"}}</p>
+  <ul class="recovery-codes">{{range $d.Codes}}<li><code>{{.}}</code></li>{{end}}</ul>
+  <div class="warning-box">{{template "icon" "alert"}}<span>{{.L.T "mfa.codes_warning"}}</span></div>
+  <a class="btn primary" href="/account">{{.L.T "mfa.done"}}</a>
+{{else if eq $d.Step "scan"}}
+  <p>{{.L.T "mfa.scan_lead"}}</p>
+  <div class="mfa-qr">{{with $d.QR}}<img src="{{.}}" alt="{{$.L.T "mfa.qr_alt"}}" width="230" height="230">{{end}}
+    <div><p class="small muted">{{.L.T "mfa.manual"}}</p><code class="secret">{{$d.Secret}}</code></div></div>
+  <form method="post" action="/account/mfa">
+    <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="step" value="confirm">
+    <div class="field"><label for="code">{{.L.T "mfa.confirm_code"}}</label>
+      <input id="code" class="otp" type="text" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" autocomplete="one-time-code" required autofocus></div>
+    <button class="btn primary" type="submit">{{.L.T "mfa.confirm"}}</button>
+  </form>
+{{else if $d.Enabled}}
+  <p><span class="badge ok">{{.L.T "common.on"}}</span> {{.L.N "account.recovery_left" $d.Left}}</p>
+  <form method="post" action="/account/mfa" class="stack">
+    <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="step" value="codes">
+    <div class="field"><label for="code">{{.L.T "mfa.current_code"}}</label>
+      <input id="code" class="otp" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" required></div>
+    <button class="btn" type="submit">{{template "icon" "shield"}} {{.L.T "account.regenerate_codes"}}</button>
+  </form>
+  {{if not $d.Required}}
+  <hr class="sep">
+  <form method="post" action="/account/mfa">
+    <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="step" value="disable">
+    <div class="field"><label for="pw">{{.L.T "auth.password"}}</label><input id="pw" type="password" name="password" autocomplete="current-password" required></div>
+    <button class="btn danger" type="submit">{{.L.T "mfa.disable"}}</button>
+  </form>
+  {{end}}
+{{else}}
+  {{if $d.Required}}<div class="warning-box">{{template "icon" "alert"}}<span>{{.L.T "mfa.required"}}</span></div>{{end}}
+  <p>{{.L.T "mfa.lead"}}</p>
+  <form method="post" action="/account/mfa">
+    <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="step" value="begin">
+    <button class="btn primary" type="submit">{{template "icon" "shield"}} {{.L.T "mfa.start"}}</button>
+  </form>
+  {{if not .Chrome}}<form method="post" action="/logout" class="auth-foot"><input type="hidden" name="csrf" value="{{.CSRF}}"><span></span><button class="btn sm" type="submit">{{.L.T "nav.logout"}}</button></form>{{end}}
+{{end}}
+</section>
+{{if not .Chrome}}</div>{{end}}
+{{end}}

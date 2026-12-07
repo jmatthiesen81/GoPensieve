@@ -1,0 +1,62 @@
+{{define "content"}}
+{{$d := .Data}}{{$c := $d.Commit}}{{$view := ""}}{{if $d.Split}}{{$view = "split"}}{{end}}{{$L := .L}}{{$ws := .WS.ID}}{{$id := .Idea.ID}}{{$now := .Now}}
+{{template "ideahead" .}}
+<section class="card card-pad" aria-labelledby="cs">
+  <div class="page-head">
+    <div class="grow">
+      <div class="eyebrow">{{.L.T "changeset.title"}}</div>
+      <h2 id="cs">{{$c.Message}}</h2>
+      {{template "commitmeta" (dict "L" $L "C" $c "WS" $ws "Idea" $id "Now" $now)}}
+      <p class="small muted mono">{{.L.T "changeset.commit"}} {{$c.ID}}{{if $c.Parent}} · {{.L.T "changeset.parent"}} <a href="{{commitURL $ws $id $c.Parent}}">{{short $c.Parent}}</a>{{end}}</p>
+    </div>
+    <div class="btn-group" role="group" aria-label="{{.L.T "changeset.view"}}">
+      <a class="btn sm" href="{{commitURL $ws $id $c.ID}}"{{if not $d.Split}} aria-current="true"{{end}}>{{template "icon" "unified"}} {{.L.T "changeset.unified"}}</a>
+      <a class="btn sm" href="{{commitURL $ws $id $c.ID}}?view=split"{{if $d.Split}} aria-current="true"{{end}}>{{template "icon" "split"}} {{.L.T "changeset.split"}}</a>
+    </div>
+  </div>
+  <div class="diff-legend"><span><span class="stat-add">+</span> {{.L.T "changeset.legend_add"}}</span><span><span class="stat-del">−</span> {{.L.T "changeset.legend_del"}}</span></div>
+</section>
+<p></p>
+{{if $d.File}}<p><a class="btn sm" href="{{commitURL $ws $id $c.ID}}{{if $d.Split}}?view=split{{end}}">{{.L.T "changeset.all_files"}}</a></p>{{end}}
+{{if $d.Hidden}}<div class="flash error" role="status">{{template "icon" "alert"}}<span>{{.L.N "changeset.hidden" $d.Hidden}}</span></div>{{end}}
+{{range $d.Files}}{{$f := .}}
+<section class="card diff-file" aria-label="{{.Path}}">
+  <div class="card-head">
+    <span class="change {{.Change}}">{{$L.T (print "change." .Change)}}</span>
+    <span class="path grow">{{if ne .Change "deleted"}}<a href="{{docURL $ws $id .Path $c.ID}}">{{.Path}}</a>{{else}}{{.Path}}{{end}}</span>
+    <span class="small"><span class="stat-add">+{{.Insertions}}</span> <span class="stat-del">−{{.Deletions}}</span></span>
+  </div>
+  <div class="diff-scroll">
+  {{if $d.Split}}
+  <table class="diff split">
+    <caption class="visually-hidden">{{$L.T "changeset.caption" "path" .Path}}</caption>
+    <thead><tr><th scope="col"><span class="visually-hidden">{{$L.T "diff.col.old_no"}}</span></th><th scope="col"><span class="visually-hidden">{{$L.T "diff.col.old_sign"}}</span></th><th scope="col"><span class="visually-hidden">{{$L.T "diff.col.old_text"}}</span></th><th scope="col"><span class="visually-hidden">{{$L.T "diff.col.new_no"}}</span></th><th scope="col"><span class="visually-hidden">{{$L.T "diff.col.new_sign"}}</span></th><th scope="col"><span class="visually-hidden">{{$L.T "diff.col.new_text"}}</span></th></tr></thead>
+    {{range .Hunks}}<tbody>
+    <tr class="hunk"><th colspan="6" scope="rowgroup">{{.Header}}</th></tr>
+    {{range split .}}
+    <tr>
+      {{if .Left}}<td class="no {{.Left.Kind}}">{{if .Left.OldNo}}{{.Left.OldNo}}{{end}}</td><td class="sign {{.Left.Kind}}">{{if eq .Left.Kind "del"}}−{{end}}</td><td class="code {{.Left.Kind}}">{{.Left.Text}}</td>
+      {{else}}<td class="no empty"></td><td class="sign empty"></td><td class="code empty"></td>{{end}}
+      {{if .Right}}<td class="no {{.Right.Kind}}">{{if .Right.NewNo}}{{.Right.NewNo}}{{end}}</td><td class="sign {{.Right.Kind}}">{{if eq .Right.Kind "add"}}+{{end}}</td><td class="code {{.Right.Kind}}">{{.Right.Text}}</td>
+      {{else}}<td class="no empty"></td><td class="sign empty"></td><td class="code empty"></td>{{end}}
+    </tr>
+    {{end}}</tbody>{{end}}
+  </table>
+  {{else}}
+  <table class="diff">
+    <caption class="visually-hidden">{{$L.T "changeset.caption" "path" .Path}}</caption>
+    <thead><tr><th scope="col"><span class="visually-hidden">{{$L.T "diff.col.old_no"}}</span></th><th scope="col"><span class="visually-hidden">{{$L.T "diff.col.new_no"}}</span></th><th scope="col"><span class="visually-hidden">{{$L.T "diff.col.sign"}}</span></th><th scope="col"><span class="visually-hidden">{{$L.T "diff.col.text"}}</span></th></tr></thead>
+    {{range .Hunks}}<tbody>
+    <tr class="hunk"><th colspan="4" scope="rowgroup">{{.Header}}</th></tr>
+    {{range .Lines}}
+    <tr class="{{.Kind}}"><td class="no">{{if .OldNo}}{{.OldNo}}{{end}}</td><td class="no">{{if .NewNo}}{{.NewNo}}{{end}}</td>
+      <td class="sign">{{if eq .Kind "add"}}+{{else if eq .Kind "del"}}−{{end}}{{if ne .Kind "context"}}<span class="visually-hidden">{{$L.T (print "diff.sr." .Kind)}}</span>{{end}}</td><td>{{.Text}}</td></tr>
+    {{end}}</tbody>{{end}}
+  </table>
+  {{end}}
+  </div>
+  {{if .Truncated}}<div class="card-body diff-truncated">{{template "icon" "alert"}}
+    <span>{{if $d.File}}{{$L.T "changeset.truncated_single"}}{{else}}{{$L.T "changeset.truncated"}} <a href="{{qs (commitURL $ws $id $c.ID) "file" .Path "view" $view}}">{{$L.T "changeset.show_file"}}</a>{{end}}</span></div>{{end}}
+</section>
+{{end}}
+{{end}}

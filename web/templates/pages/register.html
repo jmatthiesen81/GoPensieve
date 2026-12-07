@@ -1,0 +1,37 @@
+{{define "content"}}
+{{$d := .Data}}
+<div class="auth-page">
+  <section class="card auth-card" aria-labelledby="t">
+    <img class="auth-logo" src="/static/img/logo-text-480.png" alt="GoPensieve" width="220" height="217">
+    <h1 id="t">{{.L.T "auth.register.title"}}</h1>
+    {{with $d.Invitation}}
+      {{if .WorkspaceName}}<p class="lead">{{$.L.T "invite.lead_workspace" "inviter" .InviterName "workspace" .WorkspaceName "role" ($.L.T (print "role." .Role))}}</p>
+      {{else}}<p class="lead">{{$.L.T "invite.lead_instance" "inviter" .InviterName}}</p>{{end}}
+    {{else}}<p class="lead">{{.L.T "auth.register.lead_public"}}</p>{{end}}
+    {{with $d.Error}}<div class="warning-box" role="alert">{{template "icon" "alert"}}<span>{{.}}</span></div>{{end}}
+    <form method="post" action="/register">
+      <input type="hidden" name="invite" value="{{$d.Invite}}">
+      <div class="field">
+        <label for="name">{{.L.T "auth.name"}}</label>
+        <input id="name" type="text" name="name" autocomplete="name" value="{{$d.Name}}" maxlength="100" required>
+      </div>
+      <div class="field">
+        <label for="email">{{.L.T "auth.email"}}</label>
+        <input id="email" type="email" name="email" autocomplete="email" value="{{$d.Email}}"{{if $d.EmailFixed}} readonly{{end}} required>
+        {{if $d.EmailFixed}}<p class="hint">{{.L.T "auth.register.email_bound"}}</p>{{end}}
+      </div>
+      <div class="field">
+        <label for="password">{{.L.T "auth.password"}}</label>
+        <input id="password" type="password" name="password" autocomplete="new-password" minlength="12" required aria-describedby="pwhint">
+        <p class="hint" id="pwhint">{{.L.T "auth.register.password_hint"}}</p>
+      </div>
+      <label class="checkbox"><input type="checkbox" name="terms" value="1" required> <span>{{if .PrivacyURL}}<a href="{{.PrivacyURL}}" rel="noopener" target="_blank">{{.L.T "auth.register.terms"}}</a>{{else}}{{.L.T "auth.register.terms"}}{{end}}</span></label>
+      <p></p>
+      <button class="btn primary block" type="{{if .Demo}}button{{else}}submit{{end}}">{{.L.T "auth.register.submit"}}</button>
+    </form>
+    {{if not $d.EmailFixed}}<p class="hint">{{.L.T "auth.register.verify_note"}}</p>{{end}}
+    <div class="auth-foot"><span></span><a href="/login">{{.L.T "auth.register.login"}}</a></div>
+    <nav class="auth-langs" aria-label="{{.L.T "nav.language"}}">{{template "langlinks" .}}</nav>
+  </section>
+</div>
+{{end}}

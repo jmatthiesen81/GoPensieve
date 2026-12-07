@@ -1,0 +1,32 @@
+{{define "content"}}
+{{$d := .Data}}{{$L := .L}}{{$now := .Now}}
+<div class="page-head">
+  <div class="grow">
+    <div class="eyebrow">{{.L.T "nav.personal"}}</div>
+    <h1>{{.L.T "exports.title"}}</h1>
+    <p>{{.L.T "exports.lead"}}</p>
+  </div>
+  <a class="btn" href="/account">{{.L.T "nav.account"}}</a>
+</div>
+<section class="card" aria-labelledby="ex" id="export-list" aria-live="polite"{{if .Refresh}} data-poll{{end}}>
+  <div class="card-head"><h2 id="ex" class="grow">{{.L.T "exports.list"}}</h2></div>
+  {{if $d.Exports}}
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>{{.L.T "exports.content"}}</th><th>{{.L.T "exports.status"}}</th><th>{{.L.T "exports.size"}}</th><th>{{.L.T "exports.expires"}}</th><th><span class="visually-hidden">{{.L.T "settings.actions"}}</span></th></tr></thead>
+    <tbody>{{range $d.Exports}}
+      <tr><td><strong>{{$L.T (print "exports.kind." .Kind)}}</strong>{{if .Label}}<br><span class="small muted">{{.Label}}</span>{{end}}</td>
+        <td>{{if eq .Status "ready"}}<span class="badge ok">{{$L.T "exports.ready"}}</span>
+          {{else if eq .Status "failed"}}<span class="badge warn">{{$L.T "exports.failed"}}</span><br><span class="small muted">{{$L.T (print "exports.error." .Error)}}</span>
+          {{else}}<span class="badge">{{$L.T "exports.pending"}}</span>{{end}}</td>
+        <td class="small nowrap">{{if eq .Status "ready"}}{{$L.Bytes .Size}}{{else}}–{{end}}</td>
+        <td class="small nowrap" title="{{$L.DateTime .ExpiresAt}}">{{$L.DateTime .ExpiresAt}}</td>
+        <td>{{if eq .Status "ready"}}{{if $.Demo}}<button class="btn sm" type="button" disabled>{{template "icon" "download"}} {{$L.T "exports.download"}}</button>
+          {{else}}<a class="btn sm" href="/exports/{{.ID}}" download>{{template "icon" "download"}} {{$L.T "exports.download"}}</a>{{end}}{{end}}</td></tr>
+    {{end}}</tbody>
+  </table></div>
+  {{else}}
+  <div class="card-body small muted">{{.L.T "exports.empty"}}</div>
+  {{end}}
+  <div class="card-body hint">{{.L.T "exports.hint"}}</div>
+</section>
+{{end}}

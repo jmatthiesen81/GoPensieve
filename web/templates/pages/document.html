@@ -1,0 +1,40 @@
+{{define "content"}}
+{{$d := .Data}}{{$doc := $d.Doc}}{{$L := .L}}{{$ws := .WS.ID}}{{$id := .Idea.ID}}
+{{$at := ""}}{{if $doc.Historical}}{{$at = $doc.Commit}}{{end}}
+{{template "ideahead" .}}
+<div class="doc-layout">
+  <aside class="doc-side card" aria-label="{{.L.T "doc.files"}}">
+    {{template "tree" (dict "WS" $ws "ID" $id "Tree" $doc.Tree "Current" $doc.Path "At" $at "L" $L)}}
+  </aside>
+
+  <article class="card" aria-labelledby="doc-title">
+    {{if $doc.Historical}}
+    <div class="historical-note" role="note">{{template "icon" "history"}}
+      <span>{{.L.T "doc.historical" "commit" (short $doc.Commit)}} <a href="{{docURL $ws $id $doc.Path ""}}">{{.L.T "doc.to_current"}}</a></span></div>
+    {{end}}
+    <div class="doc-toolbar">
+      <span class="mono grow" id="doc-title">{{dir $doc.Path}}<strong>{{base $doc.Path}}</strong></span>
+      <span>{{.L.Bytes $doc.Size}}</span>
+      <div class="btn-group">
+        <a class="btn sm" href="{{docURL $ws $id $doc.Path $at}}"{{if not $d.ShowSource}} aria-current="true"{{end}}>{{template "icon" "eye"}} {{.L.T "doc.rendered"}}</a>
+        <a class="btn sm" href="{{qs (print "/w/" $ws "/ideas/" $id "/doc/" $doc.Path) "at" $at "source" "1"}}"{{if $d.ShowSource}} aria-current="true"{{end}}>{{template "icon" "code"}} {{.L.T "doc.source"}}</a>
+      </div>
+      <a class="btn sm" href="{{qs (print "/w/" $ws "/ideas/" $id "/history") "path" $doc.Path}}">{{template "icon" "history"}} {{.L.T "doc.history"}}</a>
+      <a class="btn sm" href="{{rawURL $ws $id $doc.Path $at}}">{{template "icon" "download"}} {{.L.T "doc.download"}}</a>
+    </div>
+    {{if $d.ShowSource}}
+    <pre class="source">{{$doc.Raw}}</pre>
+    {{else}}
+    {{if $d.Frontmatter}}<dl class="frontmatter" aria-label="{{.L.T "doc.metadata"}}">{{range $d.Frontmatter}}<dt>{{.Key}}</dt><dd>{{.Value}}</dd>{{end}}</dl>{{end}}
+    <div class="markdown">{{$d.HTML}}</div>
+    {{end}}
+  </article>
+
+  {{if and $d.TOC (not $d.ShowSource)}}
+  <aside class="doc-side doc-toc" aria-labelledby="toc-title">
+    <h2 id="toc-title" class="small muted">{{.L.T "doc.toc"}}</h2>
+    <ul class="toc">{{range $d.TOC}}{{if le .Level 4}}<li class="l{{.Level}}"><a href="#{{.ID}}">{{.Text}}</a></li>{{end}}{{end}}</ul>
+  </aside>
+  {{end}}
+</div>
+{{end}}

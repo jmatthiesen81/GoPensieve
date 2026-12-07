@@ -1,0 +1,103 @@
+{{define "content"}}
+{{$d := .Data}}{{$L := .L}}{{$now := .Now}}
+<div class="page-head">
+  <span class="avatar lg">{{initials $d.User.Name}}</span>
+  <div class="grow">
+    <div class="eyebrow">{{.L.T "nav.personal"}}</div>
+    <h1>{{$d.User.Name}}</h1>
+    <p>{{$d.User.Email}}</p>
+  </div>
+</div>
+
+<div class="grid grid-main">
+  <div class="stack">
+    <section class="card" aria-labelledby="g">
+      <div class="card-head"><h2 id="g" class="grow">{{.L.T "account.grants"}}</h2></div>
+      <div class="card-body small muted">{{.L.T "account.grants_hint"}}</div>
+      <ul class="list">
+        {{range $d.Grants}}
+        <li><div class="row">
+          <span class="ws-icon team">{{initials .Client}}</span>
+          <div class="grow">
+            <strong>{{.Client}}</strong> <span class="small muted">{{.ClientURI}}</span>
+            <div class="sub">{{$L.T "account.grant_workspaces"}}: {{join .Workspaces ", "}} · {{$L.T "account.last_used" "when" ($L.Ago .LastUsed $now)}}</div>
+            <div class="scopes">{{range .Scopes}}<code class="tag">{{.}}</code>{{end}}</div>
+          </div>
+          {{if $.Demo}}<button class="btn sm danger" type="button" disabled>{{$L.T "account.revoke"}}</button>
+          {{else}}<form method="post" action="/account/grants/revoke"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><button class="btn sm danger" type="submit">{{$L.T "account.revoke"}}</button></form>{{end}}
+        </div></li>
+        {{end}}
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="s">
+      <div class="card-head"><h2 id="s" class="grow">{{.L.T "account.sessions"}}</h2>
+        {{if .Demo}}<button class="btn sm" type="button" disabled>{{template "icon" "logout"}} {{.L.T "account.sessions_revoke_others"}}</button>
+        {{else}}<form method="post" action="/account/sessions/revoke"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn sm" type="submit">{{template "icon" "logout"}} {{.L.T "account.sessions_revoke_others"}}</button></form>{{end}}</div>
+      <div class="table-wrap"><table class="data">
+        <thead><tr><th>{{.L.T "account.device"}}</th><th>IP</th><th>{{.L.T "account.last_seen"}}</th><th><span class="visually-hidden">{{.L.T "settings.actions"}}</span></th></tr></thead>
+        <tbody>{{range $d.Sessions}}
+          <tr><td>{{.Device}}{{if .Current}} <span class="badge ok">{{$L.T "account.this_session"}}</span>{{end}}</td>
+          <td class="mono small">{{.IP}}</td><td class="small muted">{{$L.Ago .LastSeen $now}}</td>
+          <td>{{if not .Current}}{{if $.Demo}}<button class="btn sm danger" type="button" disabled>{{$L.T "account.revoke"}}</button>
+            {{else}}<form method="post" action="/account/sessions/revoke"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><button class="btn sm danger" type="submit">{{$L.T "account.revoke"}}</button></form>{{end}}{{end}}</td></tr>
+        {{end}}</tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card card-pad" aria-labelledby="sec">
+      <h2 id="sec">{{.L.T "account.security"}}</h2>
+      <dl class="kv small">
+        <dt>MFA (TOTP)</dt><dd>{{if $d.User.MFAEnabled}}<span class="badge ok">{{.L.T "common.on"}}</span>{{else}}<span class="badge warn">{{.L.T "common.off"}}</span>{{end}}</dd>
+        {{if $d.User.MFAEnabled}}<dt>{{.L.T "account.recovery_codes"}}</dt><dd>{{.L.N "account.recovery_left" $d.RecoveryCodes}}</dd>{{end}}
+      </dl>
+      <p></p>
+      <a class="btn block" href="/account/mfa">{{template "icon" "shield"}} {{if $d.User.MFAEnabled}}{{.L.T "mfa.manage"}}{{else}}{{.L.T "mfa.start"}}{{end}}</a>
+    </section>
+    {{if .Has "password.change"}}
+    <section class="card card-pad" aria-labelledby="pw">
+      <h2 id="pw">{{.L.T "account.change_password"}}</h2>
+      <form method="post" action="/account/password">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <div class="field"><label for="cur">{{.L.T "account.password_current"}}</label><input id="cur" type="password" name="current" autocomplete="current-password" required></div>
+        <div class="field"><label for="new">{{.L.T "account.password_new"}}</label><input id="new" type="password" name="new" autocomplete="new-password" minlength="12" required></div>
+        <div class="field"><label for="rep">{{.L.T "account.password_repeat"}}</label><input id="rep" type="password" name="repeat" autocomplete="new-password" minlength="12" required></div>
+        <button class="btn block" type="{{if .Demo}}button" disabled{{else}}submit"{{end}}>{{template "icon" "key"}} {{.L.T "account.change_password"}}</button>
+        <p class="hint">{{.L.T "account.password_hint"}}</p>
+      </form>
+    </section>
+    {{end}}
+    {{if .Has "preferences"}}
+    <section class="card card-pad" aria-labelledby="pref">
+      <h2 id="pref">{{.L.T "account.preferences"}}</h2>
+      <form method="post" action="/account/profile">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <div class="field"><label for="name">{{.L.T "auth.name"}}</label><input id="name" type="text" name="name" value="{{$d.User.Name}}" maxlength="100" required></div>
+        <div class="field"><label for="lang">{{.L.T "account.language"}}</label>
+        <select id="lang" name="locale">
+          <option value=""{{if eq $d.User.Locale ""}} selected{{end}}>{{.L.T "account.language_auto"}}</option>
+          {{range .Locales}}<option value="{{.}}"{{if eq . $d.User.Locale}} selected{{end}}>{{$L.T (print "lang." .)}}</option>{{end}}
+        </select>
+        <p class="hint">{{.L.T "account.language_hint"}}</p></div>
+        <button class="btn block" type="{{if .Demo}}button" disabled{{else}}submit"{{end}}>{{.L.T "common.save"}}</button>
+      </form>
+    </section>
+    {{end}}
+    {{if .Has "account.data"}}
+    <section class="card card-pad" aria-labelledby="data">
+      <h2 id="data">{{.L.T "account.data"}}</h2>
+      <p class="small muted">{{.L.T "account.export_hint"}}</p>
+      <form method="post" action="/account/export">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button class="btn block" type="{{if .Demo}}button" disabled{{else}}submit"{{end}}>{{template "icon" "download"}} {{.L.T "account.export"}}</button>
+      </form>
+      <p><a href="/account/exports">{{.L.T "exports.title"}}</a></p>
+      <a class="btn block danger" href="/account/delete">{{template "icon" "trash"}} {{.L.T "account.delete"}}</a>
+      <p class="hint">{{.L.T "account.delete_hint"}}</p>
+    </section>
+    {{end}}
+  </div>
+</div>
+{{end}}

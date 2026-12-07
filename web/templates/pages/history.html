@@ -1,0 +1,28 @@
+{{define "content"}}
+{{$d := .Data}}{{$L := .L}}{{$ws := .WS.ID}}{{$id := .Idea.ID}}{{$now := .Now}}
+{{template "ideahead" .}}
+<section class="card" aria-labelledby="h">
+  <div class="card-head">
+    <h2 id="h" class="grow">{{.L.T "history.title"}}{{if $d.Path}} · <span class="mono">{{$d.Path}}</span>{{end}}</h2>
+    {{if $d.Path}}<a class="btn sm" href="{{ideaURL $ws $id}}history">{{.L.T "history.all_files"}}</a>{{end}}
+  </div>
+  <div class="card-body">
+    <ol class="timeline">
+      {{range $d.Commits}}
+      <li><span class="dot"></span>
+        <a class="commit-msg" href="{{commitURL $ws $id .ID}}">{{.Message}}</a>
+        {{template "commitmeta" (dict "L" $L "C" . "WS" $ws "Idea" $id "Now" $now)}}
+        {{if $d.Path}}<div class="small"><a href="{{docURL $ws $id $d.Path .ID}}">{{$L.T "history.view_at"}}</a></div>{{end}}
+      </li>
+      {{end}}
+    </ol>
+    {{if or $d.HasMore (gt $d.Page 1)}}
+    <nav class="pager" aria-label="{{.L.T "ideas.pagination"}}">
+      {{if gt $d.Page 1}}<a class="btn sm" href="{{qs (print (ideaURL $ws $id) "history") "path" $d.Path "page" (print (add $d.Page -1))}}">{{.L.T "history.newer"}}</a>{{end}}
+      <span>{{.L.T "history.page" "page" $d.Page}}</span>
+      {{if $d.HasMore}}<a class="btn sm" href="{{qs (print (ideaURL $ws $id) "history") "path" $d.Path "page" (print (add $d.Page 1))}}">{{.L.T "history.older"}}</a>{{end}}
+    </nav>
+    {{end}}
+  </div>
+</section>
+{{end}}

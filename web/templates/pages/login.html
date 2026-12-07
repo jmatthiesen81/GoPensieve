@@ -1,0 +1,31 @@
+{{define "content"}}
+<div class="auth-page">
+  <section class="card auth-card" aria-labelledby="t">
+    <img class="auth-logo" src="/static/img/logo-text-480.png" alt="GoPensieve" width="220" height="217">
+    <h1 id="t">{{.L.T "auth.login.title"}}</h1>
+    <p class="lead">{{.L.T "auth.login.lead"}}</p>
+    {{with .Notice}}<div class="flash ok" role="status">{{template "icon" "decision"}}<span>{{.}}</span></div>{{end}}
+    {{with .Data.Error}}<div class="warning-box" role="alert">{{template "icon" "alert"}}<span>{{.}}</span></div>{{end}}
+    <form method="post" action="/login">
+      <input type="hidden" name="next" value="{{.Data.Next}}">
+      <div class="field">
+        <label for="email">{{.L.T "auth.email"}}</label>
+        <input id="email" type="email" name="email" autocomplete="username" value="{{.Data.Email}}" required autofocus>
+      </div>
+      <div class="field">
+        <label for="password">{{.L.T "auth.password"}}</label>
+        <input id="password" type="password" name="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn primary block" type="{{if .Demo}}button{{else}}submit{{end}}">{{.L.T "auth.login.submit"}}</button>
+    </form>
+    {{if or (.Has "password.forgot") (.Has "register")}}
+    <div class="auth-foot">
+      {{if .Has "password.forgot"}}<a href="/password/forgot">{{.L.T "auth.forgot"}}</a>{{else}}<span></span>{{end}}
+      {{if .Has "register"}}<a href="/register">{{.L.T "auth.login.register"}}</a>{{end}}
+    </div>
+    {{end}}
+    {{if .Demo}}<div class="divider">{{.L.T "demo.or"}}</div><a class="btn block" href="/">{{.L.T "demo.enter"}}</a>{{end}}
+    <nav class="auth-langs" aria-label="{{.L.T "nav.language"}}">{{template "langlinks" .}}</nav>
+  </section>
+</div>
+{{end}}

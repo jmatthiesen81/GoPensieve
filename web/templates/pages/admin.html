@@ -1,0 +1,100 @@
+{{define "content"}}
+{{$d := .Data}}{{$L := .L}}{{$now := .Now}}
+<div class="page-head">
+  <div class="grow">
+    <div class="eyebrow">{{.L.T "admin.eyebrow"}}</div>
+    <h1>{{.L.T "admin.title"}}</h1>
+    <p>{{.L.T "admin.lead"}}</p>
+  </div>
+</div>
+
+<div class="stat-row">
+  <div class="stat"><div class="value">{{len $d.Users}}</div><div class="label">{{.L.T "admin.users"}}</div></div>
+  <div class="stat"><div class="value">{{$d.Repositories}}</div><div class="label">{{.L.T "admin.repositories"}}</div></div>
+  <div class="stat"><div class="value">{{.L.Bytes $d.DiskUsed}}</div><div class="label">{{.L.T "admin.disk" "free" (.L.Bytes $d.DiskFree)}}</div></div>
+  <div class="stat"><div class="value">{{$d.Quarantined}}</div><div class="label">{{.L.T "admin.quarantined"}}</div></div>
+</div>
+
+<div class="grid grid-main">
+  <section class="card" aria-labelledby="u">
+    <div class="card-head"><h2 id="u" class="grow">{{.L.T "admin.users"}}</h2>
+</div>
+    {{if .Has "admin.create_user"}}
+    <form class="filters card-body" method="post" action="/admin/invitations">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="search"><label class="visually-hidden" for="ai">{{.L.T "auth.email"}}</label>{{template "icon" "mail"}}
+        <input id="ai" type="email" name="email" placeholder="{{.L.T "admin.invite_placeholder"}}" required></div>
+      <button class="btn primary" type="{{if .Demo}}button" disabled{{else}}submit"{{end}}>{{template "icon" "plus"}} {{.L.T "admin.create_user"}}</button>
+    </form>
+    {{end}}
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>{{.L.T "settings.member"}}</th><th>{{.L.T "admin.status"}}</th><th>MFA</th><th>{{.L.T "nav.workspaces"}}</th><th>{{.L.T "admin.last_login"}}</th><th><span class="visually-hidden">{{.L.T "settings.actions"}}</span></th></tr></thead>
+      <tbody>{{range $d.Users}}
+        <tr><td><div class="person"><span class="avatar">{{initials .Name}}</span><div><strong>{{.Name}}</strong>{{if .InstanceAdm}} <span class="badge role">Admin</span>{{end}}<br><span class="small muted">{{.Email}}</span></div></div></td>
+        <td><span class="badge {{if eq .Status "active"}}ok{{else}}warn{{end}}">{{$L.T (print "admin.ustatus." .Status)}}</span></td>
+        <td>{{if .MFAEnabled}}<span class="badge ok">{{$L.T "common.on"}}</span>{{else}}<span class="badge role">{{$L.T "common.off"}}</span>{{end}}</td>
+        <td>{{.Workspaces}}</td>
+        <td class="small muted">{{if .LastLogin.IsZero}}–{{else}}{{$L.Ago .LastLogin $now}}{{end}}</td>
+        <td class="nowrap">{{if and ($.Has "admin.users") (ne .ID $d.Self)}}
+          {{if eq .Status "locked"}}<form class="inline-form" method="post" action="/admin/users/unlock"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="user" value="{{.ID}}"><button class="btn sm" type="{{if $.Demo}}button" disabled{{else}}submit"{{end}}>{{$L.T "admin.unlock"}}</button></form>
+          {{else if eq .Status "active"}}<form class="inline-form" method="post" action="/admin/users/lock"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="user" value="{{.ID}}"><button class="btn sm danger" type="{{if $.Demo}}button" disabled{{else}}submit"{{end}}>{{$L.T "admin.lock"}}</button></form>{{end}}
+          {{if .MFAEnabled}}<form class="inline-form" method="post" action="/admin/users/reset-mfa"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="user" value="{{.ID}}"><button class="btn sm" type="{{if $.Demo}}button" disabled{{else}}submit"{{end}}>{{$L.T "admin.reset_mfa"}}</button></form>{{end}}
+        {{end}}</td></tr>
+      {{end}}</tbody>
+    </table></div>
+    <div class="card-body small muted">{{.L.T "admin.no_content_access"}}</div>
+    {{if $d.Invitations}}
+    <div class="card-head"><h3 class="grow">{{.L.T "settings.invitations"}}</h3></div>
+    <div class="table-wrap"><table class="data"><tbody>{{range $d.Invitations}}
+      <tr><td>{{.Email}}</td><td class="small muted">{{.InvitedBy}}</td><td class="small muted">{{$L.Date .ExpiresAt}}</td>
+      <td><form method="post" action="/admin/invitations/revoke"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><button class="btn sm danger" type="{{if $.Demo}}button" disabled{{else}}submit"{{end}}>{{$L.T "settings.revoke"}}</button></form></td></tr>
+    {{end}}</tbody></table></div>
+    {{end}}
+  </section>
+
+  <div class="stack">
+    <section class="card card-pad" aria-labelledby="sys">
+      <h2 id="sys">{{.L.T "admin.system"}}</h2>
+      <dl class="kv small">
+        <dt>{{.L.T "admin.health"}}</dt><dd><span class="health">{{.L.T "admin.healthy"}}</span></dd>
+        <dt>{{.L.T "admin.version"}}</dt><dd class="mono">{{$d.Version}}</dd>
+        <dt>{{.L.T "admin.uptime"}}</dt><dd>{{.L.N "admin.hours" (hours $d.Uptime)}}</dd>
+        <dt>{{.L.T "admin.registration"}}</dt><dd><code>{{$d.RegistrationMode}}</code></dd>
+        <dt>MFA</dt><dd><code>{{$d.MFARequired}}</code></dd>
+        <dt>{{.L.T "admin.last_backup"}}</dt><dd>{{if $d.LastBackup.IsZero}}–{{else}}{{.L.Ago $d.LastBackup $now}}{{end}}</dd>
+        <dt>{{.L.T "admin.pending_deletions"}}</dt><dd>{{$d.PendingDeletions}}</dd>
+      </dl>
+    </section>
+    {{if and $d.Deletions (.Has "deletions")}}
+    <section class="card" aria-labelledby="del">
+      <div class="card-head"><h2 id="del" class="grow">{{.L.T "admin.deletions"}}</h2><span class="badge plain">{{len $d.Deletions}}</span></div>
+      <div class="card-body small muted">{{.L.T "admin.deletions_hint"}}</div>
+      <ul class="list">{{range $d.Deletions}}
+        <li><div class="row"><div class="grow"><strong>{{$L.T (print "admin.deletion_kind." .Kind)}}</strong>{{if .Label}} · {{.Label}}{{end}}
+          <div class="sub">{{$L.T "admin.deletion_purge" "date" ($L.DateTime .PurgeAfter)}}</div></div>
+          {{if $.Demo}}<button class="btn sm danger" type="button" disabled>{{$L.T "admin.purge_now"}}</button>
+          {{else}}<form method="post" action="/admin/deletions/purge"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><button class="btn sm danger" type="submit">{{$L.T "admin.purge_now"}}</button></form>{{end}}
+        </div></li>
+      {{end}}</ul>
+    </section>
+    {{end}}
+    {{if $d.Suspicious}}
+    <section class="card" aria-labelledby="sus">
+      <div class="card-head"><h2 id="sus" class="grow">{{.L.T "admin.suspicious"}}</h2><span class="badge warn plain">{{len $d.Suspicious}}</span></div>
+      <div class="card-body small muted">{{.L.T "admin.suspicious_hint"}}</div>
+      <ul class="list">{{range $d.Suspicious}}
+        <li><div class="row"><div class="grow"><strong>{{.Account}}</strong>
+          <div class="sub">{{$L.T (print "admin.suspicious_kind." .Kind)}} · {{$L.N "admin.suspicious_failures" .Failures}} · {{$L.N "admin.suspicious_ips" .IPs}} · {{$L.Ago .Last $now}}</div></div></div></li>
+      {{end}}</ul>
+    </section>
+    {{end}}
+    <section class="card card-pad" aria-labelledby="idx">
+      <h2 id="idx">{{.L.T "admin.index"}}</h2>
+      <p class="small">{{if eq $d.StaleIndexes 0}}<span class="health">{{.L.T "admin.index_ok"}}</span>{{else}}<span class="health warn">{{.L.N "admin.index_stale" $d.StaleIndexes}}</span>{{end}}</p>
+      {{if $d.Quarantined}}<div class="warning-box">{{template "icon" "alert"}}<span>{{.L.N "admin.quarantine_hint" $d.Quarantined}}</span></div>{{end}}
+      {{if .Demo}}<button class="btn block" type="button" disabled>{{template "icon" "history"}} {{.L.T "admin.reindex"}}</button>
+      {{else}}<form method="post" action="/admin/reindex"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn block" type="submit">{{template "icon" "history"}} {{.L.T "admin.reindex"}}</button></form>{{end}}
+    </section>
+  </div>
+</div>
+{{end}}

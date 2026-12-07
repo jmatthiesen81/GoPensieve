@@ -1,0 +1,115 @@
+services:
+  gopensieve:
+    # Published image (major version 1). Every `docker compose up -d` pulls the
+    # newest one; `--build` builds from source instead, which also happens if
+    # the pull fails. Use compose.override.yaml for another tag (edge, 1.2.3).
+    image: ghcr.io/jmatthiesen81/gopensieve:1
+    pull_policy: always
+    build: .
+    container_name: gopensieve
+    # Shared defaults (committed), then local settings and secrets (ignored by git).
+    env_file:
+      - path: .env
+        required: true
+      - path: .env.local
+        required: false
+    # Run as the host user so the bind-mounted data directory stays owned by you.
+    user: "${GOPENSIEVE_UID:-1000}:${GOPENSIEVE_GID:-1000}"
+    restart: unless-stopped
+    init: true
+    # SIGTERM → graceful shutdown. Never run two containers on the same data
+    # directory: the instance lock refuses the second one (docs/en/storage.md).
+    stop_grace_period: 30s
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      # All data lives visibly in the project directory, no Docker volumes.
+      - ./volumes/gopensieve:/data
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "/gopensieve", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    # Reachable from this host only; put a TLS reverse proxy in front
+    # (profile "proxy" below) for anything else.
+    ports:
+      - "127.0.0.1:${GOPENSIEVE_PORT:-8080}:8080"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Web interface with built-in sample data, no login and no storage:
+  #   docker compose --profile demo up -d gopensieve-demo   → http://localhost:8081
+  gopensieve-demo:
+    image: ghcr.io/jmatthiesen81/gopensieve:1
+    pull_policy: always
+    build: .
+    profiles: ["demo"]
+    command: ["demo"]
+    environment:
+      APP_DEFAULT_LOCALE: ${APP_DEFAULT_LOCALE:-en}
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:${GOPENSIEVE_DEMO_PORT:-8081}:8080"
+
+  # Optional reverse proxy with automatic TLS: docker compose --profile proxy up -d
+  # Streamable HTTP (MCP) needs no buffering; Caddy streams responses by default.
+  caddy:
+    image: caddy:2
+    container_name: gopensieve-caddy
+    profiles: ["proxy"]
+    restart: unless-stopped
+    depends_on:
+      - gopensieve
+    ports:
+      - "${PROXY_HTTP_PORT:-80}:80"
+      - "${PROXY_HTTPS_PORT:-443}:443"
+      - "${PROXY_HTTPS_PORT:-443}:443/udp"
+    environment:
+      GOPENSIEVE_DOMAIN: ${GOPENSIEVE_DOMAIN:-}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+      # {$$VAR} is Caddy's own placeholder ($$ keeps Compose from substituting it).
+      CADDYFILE: |
+        {
+        	email {$$ACME_EMAIL}
+        }
+
+        {$$GOPENSIEVE_DOMAIN} {
+        	encode zstd gzip
+        	reverse_proxy gopensieve:8080
+        }
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        [ -n "$$GOPENSIEVE_DOMAIN" ] || { echo "GOPENSIEVE_DOMAIN is empty: set it in .env" >&2; exit 1; }
+        printenv CADDYFILE | if [ -n "$$ACME_EMAIL" ]; then cat; else grep -vF '{$$ACME_EMAIL}'; fi > /tmp/Caddyfile
+        exec caddy run --config /tmp/Caddyfile --adapter caddyfile
+    volumes:
+      - ./volumes/caddy/data:/data
+      - ./volumes/caddy/config:/config
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

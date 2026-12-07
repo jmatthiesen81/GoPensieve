@@ -1,0 +1,39 @@
+{{define "content"}}
+{{$d := .Data}}{{$L := .L}}
+<div class="auth-page">
+  <section class="card auth-card wide" aria-labelledby="t">
+    <h1 id="t">{{.L.T "consent.title"}}</h1>
+    <p class="lead">{{.L.T "consent.lead" "user" .User.Name}}</p>
+    <div class="consent-client">
+      <span class="client-logo">{{initials $d.Client}}</span>
+      <div><strong>{{$d.Client}}</strong><br><span class="small muted">{{$d.ClientURI}}</span><br>
+        <span class="small muted">{{.L.T "consent.redirect"}} <code>{{$d.Redirect}}</code></span></div>
+    </div>
+    <form method="post" action="{{if $d.Action}}{{$d.Action}}{{else}}/oauth/consent{{end}}">
+      {{with $d.Token}}<input type="hidden" name="consent_token" value="{{.}}">{{end}}
+      <fieldset class="scope-group">
+        <legend>{{.L.T "consent.workspaces"}}</legend>
+        {{range $i, $w := $d.Workspaces}}
+        <label class="checkbox"><input type="checkbox" name="workspace" value="{{$w.ID}}"{{if eq $i 0}} checked{{end}}>
+          <span>{{$w.Name}} <span class="badge role">{{$L.T (print "role." $w.Role)}}</span>{{if eq $w.Role "viewer"}} <span class="small muted">{{$L.T "consent.viewer_readonly"}}</span>{{end}}</span></label>
+        {{end}}
+        <p class="hint">{{.L.T "consent.workspaces_hint"}}</p>
+      </fieldset>
+      <fieldset class="scope-group">
+        <legend>{{.L.T "consent.read"}}</legend>
+        {{range $d.Read}}<label class="checkbox"><input type="checkbox" name="scope" value="{{.}}" checked> <span>{{$L.T (print "scope." .)}} <code class="small">{{.}}</code></span></label>{{end}}
+      </fieldset>
+      <fieldset class="scope-group">
+        <legend>{{.L.T "consent.write"}}</legend>
+        {{range $d.Write}}<label class="checkbox"><input type="checkbox" name="scope" value="{{.}}" checked> <span>{{$L.T (print "scope." .)}} <code class="small">{{.}}</code></span></label>{{end}}
+      </fieldset>
+      <div class="warning-box">{{template "icon" "alert"}}<span>{{.L.T "consent.warning"}}</span></div>
+      <div class="grid grid-2">
+        <button class="btn" type="{{if .Demo}}button{{else}}submit{{end}}" name="decision" value="deny">{{.L.T "consent.deny"}}</button>
+        <button class="btn primary" type="{{if .Demo}}button{{else}}submit{{end}}" name="decision" value="allow">{{.L.T "consent.allow"}}</button>
+      </div>
+    </form>
+    <nav class="auth-langs" aria-label="{{.L.T "nav.language"}}">{{template "langlinks" .}}</nav>
+  </section>
+</div>
+{{end}}

@@ -1,0 +1,148 @@
+{{define "langlinks"}}{{$p := .}}{{range .Locales}}<a href="/lang/{{.}}?next={{$p.Path}}" lang="{{.}}" hreflang="{{.}}"{{if eq . $p.L.Code}} aria-current="true"{{end}} title="{{$p.L.T (print "lang." .)}}">{{.}}</a>{{end}}{{end}}
+
+{{define "topbar"}}
+<header class="topbar">
+  <button class="icon-btn menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-label="{{.L.T "nav.menu"}}">{{template "icon" "menu"}}</button>
+  <a class="brand" href="/" aria-label="GoPensieve – {{.L.T "nav.home"}}">
+    <img src="/static/img/logo-96.png" alt="" width="38" height="38">
+    <span class="brand-text"><span class="go">Go</span><span class="pensieve">Pensieve</span></span>
+  </a>
+  <span class="spacer"></span>
+  {{if .WS}}
+  <form class="topbar-search" role="search" action="/w/{{.WS.ID}}/ideas" method="get">
+    {{template "icon" "search"}}
+    <label class="visually-hidden" for="topsearch">{{.L.T "search.label"}}</label>
+    <input id="topsearch" type="search" name="q" placeholder="{{.L.T "search.placeholder" "workspace" .WS.Name}}" autocomplete="off">
+  </form>
+  {{end}}
+  <span class="spacer"></span>
+  <div class="topbar-actions">
+    <nav class="lang-switch" aria-label="{{.L.T "nav.language"}}">{{template "langlinks" .}}</nav>
+    <button class="icon-btn" type="button" data-theme-toggle hidden
+      data-label-system="{{.L.T "theme.system"}}" data-label-light="{{.L.T "theme.light"}}" data-label-dark="{{.L.T "theme.dark"}}"
+      aria-label="{{.L.T "theme.toggle"}}">{{template "icon" "contrast"}}</button>
+    {{if .User}}<a class="avatar" href="/account" title="{{.User.Name}}" aria-label="{{initials .User.Name}} – {{.L.T "nav.account"}} {{.User.Name}}">{{initials .User.Name}}</a>{{end}}
+  </div>
+</header>
+{{end}}
+
+{{define "sidebar"}}
+<aside class="sidebar" aria-label="{{.L.T "nav.sidebar"}}">
+  <details class="ws-switcher">
+    <summary>
+      {{if .WS}}
+      <span class="ws-icon {{.WS.Type}}">{{initials .WS.Name}}</span>
+      <span><span class="ws-name">{{.WS.Name}}</span><br><span class="ws-meta">{{.L.T (print "ws.type." .WS.Type)}} · {{.L.T (print "role." .WS.Role)}}</span></span>
+      {{else}}
+      <span class="ws-icon personal">{{template "icon" "layers"}}</span>
+      <span class="ws-name">{{.L.T "ws.choose"}}</span>
+      {{end}}
+      <span class="chev">{{template "icon" "chevron"}}</span>
+    </summary>
+    <ul class="ws-menu">
+      {{$cur := .WS}}{{$L := .L}}
+      {{range .Workspaces}}
+      <li><a href="/w/{{.ID}}/"{{if $cur}}{{if eq .ID $cur.ID}} aria-current="true"{{end}}{{end}}>
+        <span class="ws-icon {{.Type}}">{{initials .Name}}</span>
+        <span><span class="ws-name">{{.Name}}</span><br><span class="ws-meta">{{$L.N "ws.ideas" .IdeaCount}} · {{$L.T (print "role." .Role)}}</span></span>
+      </a></li>
+      {{end}}
+      <li><hr></li>
+      <li><a href="/workspaces">{{template "icon" "layers"}} {{.L.T "ws.all"}}</a></li>
+    </ul>
+  </details>
+
+  {{if .WS}}
+  <nav class="nav" aria-label="{{.L.T "nav.workspace"}}">
+    <div class="nav-label">{{.L.T "nav.workspace"}}</div>
+    <a href="/w/{{.WS.ID}}/"{{if eq .Section "dashboard"}} aria-current="page"{{end}}>{{template "icon" "home"}} {{.L.T "nav.dashboard"}}</a>
+    <a href="/w/{{.WS.ID}}/ideas"{{if eq .Section "ideas"}} aria-current="page"{{end}}>{{template "icon" "bulb"}} {{.L.T "nav.ideas"}} <span class="count">{{.WS.IdeaCount}}</span></a>
+    <a href="/w/{{.WS.ID}}/settings"{{if eq .Section "settings"}} aria-current="page"{{end}}>{{if eq .WS.Type "team"}}{{template "icon" "users"}} {{.L.T "nav.team"}}{{else}}{{template "icon" "settings"}} {{.L.T "nav.wssettings"}}{{end}}</a>
+  </nav>
+  {{end}}
+
+  <nav class="nav" aria-label="{{.L.T "nav.personal"}}">
+    <div class="nav-label">{{.L.T "nav.personal"}}</div>
+    <a href="/workspaces"{{if eq .Section "workspaces"}} aria-current="page"{{end}}>{{template "icon" "layers"}} {{.L.T "nav.workspaces"}}</a>
+    <a href="/account"{{if eq .Section "account"}} aria-current="page"{{end}}>{{template "icon" "user"}} {{.L.T "nav.account"}}</a>
+    {{if .User}}{{if .User.InstanceAdm}}<a href="/admin"{{if eq .Section "admin"}} aria-current="page"{{end}}>{{template "icon" "shield"}} {{.L.T "nav.admin"}}</a>{{end}}{{end}}
+  </nav>
+
+  {{if and .CSRF (.Has "logout")}}
+  <form class="nav" method="post" action="/logout">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <button class="btn block" type="submit">{{template "icon" "logout"}} {{.L.T "nav.logout"}}</button>
+  </form>
+  {{end}}
+  <div class="sidebar-foot">
+    <p>{{.L.T "sidebar.mcp"}}</p>
+    <code>/mcp</code>
+  </div>
+</aside>
+{{end}}
+
+{{define "status"}}<span class="badge status-{{.S}}">{{.L.T (print "status." .S)}}</span>{{end}}
+
+{{define "tags"}}{{if .Tags}}<span class="tags">{{$ws := .WS}}{{range .Tags}}<a class="tag" href="{{qs (print "/w/" $ws "/ideas") "tag" .}}">#{{.}}</a>{{end}}</span>{{end}}{{end}}
+
+{{define "commitmeta"}}
+<div class="commit-meta">
+  <a class="sha" href="{{commitURL .WS .Idea .C.ID}}" title="{{.C.ID}}">{{.C.Short}}</a>
+  <span class="meta-item">{{template "icon" "user"}} {{if .C.AuthorDeleted}}<span class="muted">{{.L.T "history.deleted_author"}}</span>{{else}}{{.C.Author}}{{end}}{{if .C.Imported}} <span class="badge plain" title="{{.L.T "history.imported_hint"}}">{{.L.T "history.imported"}}</span>{{end}}</span>
+  {{if .C.Client}}<span class="client" title="{{.L.T "history.client"}}"><span class="client-dot"></span>{{.C.Client}}{{if .C.Model}} · <span class="mono small" title="{{.L.T "history.model_unverified"}}">{{.C.Model}}</span>{{end}}</span>{{end}}
+  <time datetime="{{.C.Time.Format "2006-01-02T15:04:05Z07:00"}}" title="{{.L.DateTime .C.Time}}">{{.L.Ago .C.Time .Now}}</time>
+  <span><span class="stat-add" aria-label="{{.L.N "diff.insertions" .C.Insertions}}">+{{.C.Insertions}}</span> <span class="stat-del" aria-label="{{.L.N "diff.deletions" .C.Deletions}}">−{{.C.Deletions}}</span> · {{.L.N "diff.files" .C.Files}}</span>
+</div>
+{{end}}
+
+{{define "ideahead"}}
+{{$d := .Data}}
+<nav class="breadcrumbs" aria-label="{{.L.T "nav.breadcrumbs"}}">
+  <a href="/w/{{.WS.ID}}/">{{.WS.Name}}</a><span aria-hidden="true">/</span>
+  <a href="/w/{{.WS.ID}}/ideas">{{.L.T "nav.ideas"}}</a><span aria-hidden="true">/</span>
+  <span>{{.Idea.Title}}</span>
+</nav>
+<section class="card idea-hero" aria-labelledby="idea-title">
+  <h1 id="idea-title">{{.Idea.Title}} {{template "status" (dict "L" .L "S" .Idea.Status)}}
+    {{if .Idea.Restricted}}<span class="badge warn plain lock" title="{{.L.T "idea.restricted_hint"}}">{{template "icon" "lock"}} {{.L.T "idea.restricted"}}</span>{{end}}</h1>
+  <p class="summary">{{.Idea.Summary}}</p>
+  <div class="facts">
+    {{template "tags" (dict "Tags" .Idea.Tags "WS" .WS.ID)}}
+    <span class="meta-item">{{template "icon" "clock"}} {{.L.T "idea.updated" "when" (.L.Ago .Idea.UpdatedAt .Now)}}</span>
+    <span class="meta-item">{{template "icon" "file"}} {{.L.N "idea.documents" .Idea.Documents}}</span>
+  </div>
+  <nav class="tabs" aria-label="{{.L.T "idea.sections"}}">
+    {{$base := ideaURL .WS.ID .Idea.ID}}
+    <a href="{{$base}}"{{if eq .IdeaTab "overview"}} aria-current="page"{{end}}>{{template "icon" "eye"}} {{.L.T "idea.tab.overview"}}</a>
+    <a href="{{docURL .WS.ID .Idea.ID "README.md" ""}}"{{if eq .IdeaTab "documents"}} aria-current="page"{{end}}>{{template "icon" "file"}} {{.L.T "idea.tab.documents"}}</a>
+    <a href="{{$base}}entries/decisions"{{if eq .IdeaTab "decisions"}} aria-current="page"{{end}}>{{template "icon" "decision"}} {{.L.T "entries.decisions"}}</a>
+    <a href="{{$base}}entries/questions"{{if eq .IdeaTab "questions"}} aria-current="page"{{end}}>{{template "icon" "question"}} {{.L.T "entries.questions"}}{{if .Idea.OpenQuestions}} <span class="n">{{.Idea.OpenQuestions}}</span>{{end}}</a>
+    <a href="{{$base}}entries/progress"{{if eq .IdeaTab "progress"}} aria-current="page"{{end}}>{{template "icon" "progress"}} {{.L.T "entries.progress"}}</a>
+    <a href="{{$base}}history"{{if eq .IdeaTab "history"}} aria-current="page"{{end}}>{{template "icon" "history"}} {{.L.T "idea.tab.history"}}</a>
+  </nav>
+</section>
+{{end}}
+
+{{define "tree"}}
+{{$ws := .WS}}{{$id := .ID}}{{$cur := .Current}}{{$at := .At}}{{$L := .L}}
+<ul class="tree">
+  {{range .Tree}}{{if ne .Kind "metadata"}}
+  <li class="kind-{{.Kind}}"><a href="{{docURL $ws $id .Path $at}}"{{if eq .Path $cur}} aria-current="page"{{end}} title="{{.Title}}">
+    {{if eq .Kind "decision"}}{{template "icon" "decision"}}{{else if eq .Kind "question"}}{{template "icon" "question"}}{{else if eq .Kind "progress"}}{{template "icon" "progress"}}{{else}}{{template "icon" "file"}}{{end}}
+    <span class="path">{{.Path}}</span><span class="size">{{$L.Bytes .Size}}</span>
+  </a></li>
+  {{end}}{{end}}
+</ul>
+{{end}}
+
+{{define "evidence"}}{{$L := .L}}
+{{if .E}}<ul class="evidence">{{range .E}}
+  <li><span class="badge {{.Type}}">{{$L.T (print "evidence." .Type)}}</span>
+    <span>{{.Note}}{{if .Ref}} · {{if hasPrefix .Ref "http"}}<a href="{{.Ref}}" rel="noreferrer noopener" target="_blank">{{$L.T "evidence.ref"}}</a>{{else}}<span class="muted">{{.Ref}}</span>{{end}}{{end}}</span></li>
+{{end}}</ul>{{end}}
+{{end}}
+
+{{define "legal"}}{{if or .PrivacyURL .ImprintURL}}<nav class="legal" aria-label="{{.L.T "footer.legal"}}">
+  {{with .PrivacyURL}}<a href="{{.}}" rel="noopener" target="_blank">{{$.L.T "footer.privacy"}}</a>{{end}}
+  {{with .ImprintURL}}<a href="{{.}}" rel="noopener" target="_blank">{{$.L.T "footer.imprint"}}</a>{{end}}
+</nav>{{end}}{{end}}

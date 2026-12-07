@@ -1,0 +1,40 @@
+{{define "content"}}
+{{$L := .L}}
+<div class="page-head">
+  <div class="grow">
+    <div class="eyebrow">{{.L.T "nav.personal"}}</div>
+    <h1>{{.L.T "workspaces.title"}}</h1>
+    <p>{{.L.T "workspaces.lead"}}</p>
+  </div>
+</div>
+{{if .Has "workspace.create"}}
+<form class="filters card card-pad" method="post" action="/workspaces">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <div class="search"><label class="visually-hidden" for="wn">{{.L.T "workspaces.name"}}</label>{{template "icon" "users"}}
+    <input id="wn" type="text" name="name" maxlength="80" placeholder="{{.L.T "workspaces.name_placeholder"}}" required></div>
+  <button class="btn primary" type="{{if .Demo}}button" disabled{{else}}submit"{{end}}>{{template "icon" "plus"}} {{.L.T "workspaces.create"}}</button>
+</form>
+<p></p>
+{{end}}
+<div class="grid grid-3">
+  {{range .Workspaces}}
+  <article class="card card-pad">
+    <div class="list"><div class="row">
+      <span class="ws-icon {{.Type}}">{{initials .Name}}</span>
+      <div class="grow">
+        <h2><a class="title" href="/w/{{.ID}}/">{{.Name}}</a></h2>
+        <span class="badge role">{{$L.T (print "ws.type." .Type)}}</span> <span class="badge role">{{$L.T (print "role." .Role)}}</span>
+      </div>
+    </div></div>
+    <dl class="kv small">
+      <dt>{{$L.T "workspaces.ideas"}}</dt><dd>{{.Quota.Ideas}} / {{.Quota.MaxIdeas}}</dd>
+      <dt>{{$L.T "workspaces.storage"}}</dt><dd>{{$L.Bytes .Quota.StorageBytes}} / {{$L.Bytes .Quota.MaxStorage}}</dd>
+      <dt>{{$L.T "workspaces.members"}}</dt><dd>{{.MemberCount}}</dd>
+    </dl>
+    <p></p>
+    <label class="small muted" for="q-{{.ID}}">{{$L.T "workspaces.storage_usage" "percent" .Quota.StoragePercent}}</label>
+    <meter id="q-{{.ID}}" min="0" max="100" value="{{.Quota.StoragePercent}}">{{.Quota.StoragePercent}} %</meter>
+  </article>
+  {{end}}
+</div>
+{{end}}

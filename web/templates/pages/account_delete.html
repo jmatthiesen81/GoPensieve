@@ -1,0 +1,56 @@
+{{define "content"}}
+{{$d := .Data}}{{$p := $d.Plan}}{{$L := .L}}
+<div class="page-head">
+  <div class="grow">
+    <div class="eyebrow">{{.L.T "nav.account"}}</div>
+    <h1>{{.L.T "delete.title"}}</h1>
+    <p>{{.L.T "delete.lead"}}</p>
+  </div>
+</div>
+{{if $d.Error}}<div class="flash error" role="alert">{{template "icon" "alert"}}<span>{{$d.Error}}</span></div>{{end}}
+<form method="post" action="/account/delete" class="grid grid-main">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <div class="stack">
+    <section class="card card-pad" aria-labelledby="imp">
+      <h2 id="imp">{{.L.T "delete.impact"}}</h2>
+      <ul class="bullets">
+        <li>{{.L.T "delete.impact_access"}}</li>
+        <li>{{.L.N "delete.impact_personal" $p.PersonalIdeas "date" (.L.Date $p.PurgeAfter)}}</li>
+        {{if $p.OtherTeams}}<li>{{.L.T "delete.impact_teams" "teams" (join $p.OtherTeams ", ")}}</li>{{end}}
+        <li>{{.L.T "delete.impact_history"}}</li>
+        <li>{{.L.T "delete.impact_export"}} <a href="/account/exports">{{.L.T "exports.title"}}</a></li>
+      </ul>
+    </section>
+    {{if $p.SoleTeams}}
+    <section class="card" aria-labelledby="teams">
+      <div class="card-head"><h2 id="teams" class="grow">{{.L.T "delete.teams"}}</h2></div>
+      <div class="card-body small muted">{{.L.T "delete.teams_hint"}}</div>
+      <div class="table-wrap"><table class="data">
+        <thead><tr><th>{{.L.T "nav.workspaces"}}</th><th>{{.L.T "delete.decision"}}</th></tr></thead>
+        <tbody>{{range $p.SoleTeams}}
+          <tr><td><strong>{{.Name}}</strong><br><span class="small muted">{{$L.N "delete.team_ideas" .Ideas}}</span></td>
+            <td><label class="visually-hidden" for="t-{{.ID}}">{{$L.T "delete.decision"}}</label>
+              <select id="t-{{.ID}}" name="team-{{.ID}}" required>
+                <option value="">{{$L.T "delete.choose"}}</option>
+                {{range .Members}}<option value="{{.UserID}}">{{$L.T "delete.transfer_to" "name" .Name}}</option>{{end}}
+                <option value="delete">{{$L.T "delete.delete_team"}}</option>
+              </select></td></tr>
+        {{end}}</tbody>
+      </table></div>
+    </section>
+    {{end}}
+  </div>
+  <div class="stack">
+    <section class="card card-pad" aria-labelledby="conf">
+      <h2 id="conf">{{.L.T "delete.confirm"}}</h2>
+      <div class="field"><label for="pw">{{.L.T "auth.password"}}</label><input id="pw" type="password" name="password" autocomplete="current-password" required></div>
+      {{if $p.NeedsCode}}<div class="field"><label for="code">{{.L.T "delete.code"}}</label><input id="code" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" required></div>{{end}}
+      <label class="checkbox"><input type="checkbox" name="confirm" value="yes" required><span>{{.L.T "delete.confirm_check"}}</span></label>
+      <p></p>
+      <button class="btn block danger" type="{{if .Demo}}button" disabled{{else}}submit"{{end}}>{{template "icon" "trash"}} {{.L.T "delete.submit"}}</button>
+      <p class="hint">{{.L.T "delete.grace_hint" "date" (.L.Date $p.PurgeAfter)}}</p>
+      <a class="btn block" href="/account">{{.L.T "common.cancel"}}</a>
+    </section>
+  </div>
+</form>
+{{end}}

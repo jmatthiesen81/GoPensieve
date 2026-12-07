@@ -1,0 +1,134 @@
+{{define "content"}}
+{{$d := .Data}}{{$w := $d.Workspace}}{{$L := .L}}{{$ws := .WS.ID}}{{$now := .Now}}
+{{$manage := or (eq $w.Role "owner") (eq $w.Role "admin")}}
+<div class="page-head">
+  <div class="grow">
+    <div class="eyebrow">{{$w.Name}}</div>
+    <h1>{{if eq $w.Type "team"}}{{.L.T "settings.title"}}{{else}}{{.L.T "settings.title_personal"}}{{end}}</h1>
+    <p>{{if eq $w.Type "team"}}{{.L.T "settings.lead"}}{{else}}{{.L.T "settings.lead_personal"}}{{end}}</p>
+  </div>
+</div>
+
+<div class="grid grid-main">
+  <div class="stack">
+    {{if eq $w.Type "team"}}
+    {{if and $manage (.Has "invite")}}
+    <section class="card card-pad" aria-labelledby="newinv">
+      <h2 id="newinv">{{.L.T "settings.invite"}}</h2>
+      <form class="filters" method="post" action="/w/{{$ws}}/invitations">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <div class="search"><label class="visually-hidden" for="ie">{{.L.T "auth.email"}}</label>
+          {{template "icon" "mail"}}<input id="ie" type="email" name="email" placeholder="{{.L.T "settings.invite_placeholder"}}" required></div>
+        <label class="visually-hidden" for="ir">{{.L.T "settings.role"}}</label>
+        <select id="ir" name="role">
+          {{if eq $w.Role "owner"}}<option value="owner">{{$L.T "role.owner"}}</option><option value="admin">{{$L.T "role.admin"}}</option>{{end}}
+          <option value="member" selected>{{$L.T "role.member"}}</option><option value="viewer">{{$L.T "role.viewer"}}</option>
+        </select>
+        <button class="btn primary" type="{{if .Demo}}button" disabled{{else}}submit"{{end}}>{{template "icon" "mail"}} {{.L.T "settings.invite_send"}}</button>
+      </form>
+      <p class="hint">{{.L.T "settings.invite_hint"}}</p>
+    </section>
+    {{end}}
+
+    <section class="card" aria-labelledby="m">
+      <div class="card-head"><h2 id="m" class="grow">{{.L.T "settings.members"}}</h2></div>
+      <div class="table-wrap"><table class="data">
+        <thead><tr><th>{{.L.T "settings.member"}}</th><th>{{.L.T "settings.role"}}</th><th>MFA</th><th>{{.L.T "settings.joined"}}</th><th><span class="visually-hidden">{{.L.T "settings.actions"}}</span></th></tr></thead>
+        <tbody>
+        {{range $d.Members}}
+        {{$editable := and $manage ($.Has "role.change") (or (eq $w.Role "owner") (eq .Role "member") (eq .Role "viewer"))}}
+        <tr>
+          <td><div class="person"><span class="avatar">{{initials .Name}}</span><div><strong>{{.Name}}</strong><br><span class="small muted">{{.Email}}</span></div></div></td>
+          <td>{{if $editable}}
+            <form class="inline-form" method="post" action="/w/{{$ws}}/members/role">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="user" value="{{.UserID}}">
+              <label class="visually-hidden" for="r-{{.UserID}}">{{$L.T "settings.role"}}</label>
+              <select id="r-{{.UserID}}" name="role" data-autosubmit{{if $.Demo}} disabled{{end}}>
+                {{$cur := .Role}}{{range $r := (roleOptions $w.Role)}}<option value="{{$r}}"{{if eq $r $cur}} selected{{end}}>{{$L.T (print "role." $r)}}</option>{{end}}
+              </select><noscript><button class="btn sm" type="submit">{{$L.T "common.save"}}</button></noscript>
+            </form>
+            {{else}}<span class="badge role">{{$L.T (print "role." .Role)}}</span>{{end}}</td>
+          <td>{{if .MFA}}<span class="badge ok">{{$L.T "common.on"}}</span>{{else}}<span class="badge warn">{{$L.T "common.off"}}</span>{{end}}</td>
+          <td class="small muted">{{$L.Date .JoinedAt}}</td>
+          <td>{{if or $editable (eq .UserID $.User.ID)}}
+            <form method="post" action="/w/{{$ws}}/members/remove">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="user" value="{{.UserID}}">
+              <button class="btn sm danger" type="{{if $.Demo}}button" disabled{{else}}submit"{{end}}>{{if eq .UserID $.User.ID}}{{$L.T "settings.leave"}}{{else}}{{$L.T "settings.remove"}}{{end}}</button>
+            </form>{{end}}</td>
+        </tr>
+        {{end}}
+        </tbody>
+      </table></div>
+      <div class="card-body small muted">{{.L.T "settings.owner_rule"}}</div>
+    </section>
+
+    <section class="card" aria-labelledby="inv">
+      <div class="card-head"><h2 id="inv">{{.L.T "settings.invitations"}}</h2></div>
+      {{if $d.Invitations}}
+      <div class="table-wrap"><table class="data">
+        <thead><tr><th>{{.L.T "auth.email"}}</th><th>{{.L.T "settings.role"}}</th><th>{{.L.T "settings.invited_by"}}</th><th>{{.L.T "settings.expires"}}</th><th><span class="visually-hidden">{{.L.T "settings.actions"}}</span></th></tr></thead>
+        <tbody>{{range $d.Invitations}}
+          <tr><td>{{.Email}}</td><td><span class="badge role">{{$L.T (print "role." .Role)}}</span></td><td>{{.InvitedBy}}</td><td class="small muted">{{$L.Date .ExpiresAt}}</td>
+          <td>{{if and $manage ($.Has "invite")}}<form method="post" action="/w/{{$ws}}/invitations/revoke"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}">
+            <button class="btn sm danger" type="{{if $.Demo}}button" disabled{{else}}submit"{{end}}>{{$L.T "settings.revoke"}}</button></form>{{end}}</td></tr>
+        {{end}}</tbody>
+      </table></div>
+      {{else}}<div class="card-body muted">{{.L.T "settings.no_invitations"}}</div>{{end}}
+    </section>
+
+    <section class="card" aria-labelledby="acl">
+      <div class="card-head"><h2 id="acl" class="grow">{{.L.T "settings.restricted"}}</h2></div>
+      <div class="card-body"><p class="small muted">{{.L.T "settings.restricted_hint"}}</p>
+      {{if $d.Restricted}}<ul class="list">{{range $d.Restricted}}<li><div class="row"><span class="lock">{{template "icon" "lock"}}</span><div class="grow"><a class="title" href="{{ideaURL $ws .ID}}">{{.Title}}</a><div class="sub">{{.Summary}}</div></div>{{if and $manage ($.Has "access.manage")}}<a class="btn sm" href="{{ideaURL $ws .ID}}access">{{$L.T "settings.manage_access"}}</a>{{end}}</div></li>{{end}}</ul>
+      {{else}}<p class="small muted">{{.L.T "settings.no_restricted"}}</p>{{end}}
+      </div>
+    </section>
+    {{end}}
+
+  </div>
+
+  <div class="stack">
+    <section class="card card-pad" aria-labelledby="q">
+      <h2 id="q">{{.L.T "settings.quota"}}</h2>
+      <label class="small" for="qi">{{.L.T "settings.quota_ideas" "used" $w.Quota.Ideas "max" $w.Quota.MaxIdeas}}</label>
+      <meter id="qi" min="0" max="100" value="{{$w.Quota.IdeasPercent}}"></meter>
+      <p></p>
+      <label class="small" for="qs">{{.L.T "settings.quota_storage" "used" (.L.Bytes $w.Quota.StorageBytes) "max" (.L.Bytes $w.Quota.MaxStorage)}}</label>
+      <meter id="qs" min="0" max="100" value="{{$w.Quota.StoragePercent}}"></meter>
+      <p class="hint">{{.L.T "settings.quota_hint"}}</p>
+    </section>
+    {{if and (.Has "import") (ne $w.Role "viewer")}}
+    <section class="card card-pad" aria-labelledby="imp">
+      <h2 id="imp">{{.L.T "settings.import"}}</h2>
+      <p class="small muted">{{.L.T "settings.import_hint"}}</p>
+      <a class="btn block" href="/w/{{$ws}}/import">{{template "icon" "upload"}} {{.L.T "settings.import_submit"}}</a>
+    </section>
+    {{end}}
+    {{if and (.Has "export") (eq $w.Role "owner")}}
+    <section class="card card-pad" aria-labelledby="ex">
+      <h2 id="ex">{{.L.T "settings.export"}}</h2>
+      <p class="small muted">{{.L.T "settings.export_hint"}}</p>
+      <form method="post" action="/w/{{$ws}}/export">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button class="btn block" type="{{if .Demo}}button" disabled{{else}}submit"{{end}}>{{template "icon" "download"}} {{.L.T "settings.export_submit"}}</button>
+      </form>
+    </section>
+    {{end}}
+    {{if and (eq $w.Type "team") (eq $w.Role "owner") (.Has "transfer")}}
+    <section class="card card-pad" aria-labelledby="dz">
+      <h2 id="dz">{{.L.T "settings.danger"}}</h2>
+      <form method="post" action="/w/{{$ws}}/transfer">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <div class="field"><label for="to">{{.L.T "settings.transfer_to"}}</label>
+          <select id="to" name="user" required>{{range $d.Members}}{{if ne .UserID $.User.ID}}<option value="{{.UserID}}">{{.Name}} · {{$L.T (print "role." .Role)}}</option>{{end}}{{end}}</select></div>
+        <button class="btn block danger" type="{{if .Demo}}button" disabled{{else}}submit"{{end}}>{{.L.T "settings.transfer"}}</button>
+        <p class="hint">{{.L.T "settings.transfer_hint"}}</p>
+      </form>
+      {{if .Has "workspace.delete"}}<p></p>
+      <a class="btn block danger" href="/w/{{$ws}}/delete">{{template "icon" "trash"}} {{.L.T "wsdelete.title"}}</a>
+      <p class="hint">{{.L.T "wsdelete.hint"}}</p>{{end}}
+    </section>
+    {{end}}
+  </div>
+</div>
+{{end}}

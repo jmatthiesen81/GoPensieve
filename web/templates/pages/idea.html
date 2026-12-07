@@ -1,0 +1,75 @@
+{{define "content"}}
+{{$d := .Data}}{{$L := .L}}{{$ws := .WS.ID}}{{$id := .Idea.ID}}{{$now := .Now}}
+{{template "ideahead" .}}
+<div class="grid grid-main">
+  <div class="stack">
+    <section class="card" aria-labelledby="docs">
+      <div class="card-head"><h2 id="docs" class="grow">{{.L.T "idea.documents_title"}}</h2>
+        <span class="small muted mono" title="{{$d.Head}}">HEAD {{short $d.Head}}</span></div>
+      {{template "tree" (dict "WS" $ws "ID" $id "Tree" $d.Tree "Current" "" "At" "" "L" $L)}}
+    </section>
+
+    <section class="card" aria-labelledby="dec">
+      <div class="card-head"><h2 id="dec" class="grow">{{.L.T "entries.decisions"}}</h2><a class="small" href="{{ideaURL $ws $id}}entries/decisions">{{.L.T "dashboard.show_all"}}</a></div>
+      {{if $d.Decisions}}
+      <ul class="list">{{range $d.Decisions}}
+        <li><div class="row"><span class="entry-id">{{.ID}}</span>
+          <div class="grow"><a class="title" href="{{docURL $ws $id .Path ""}}">{{.Title}}</a><div class="sub">{{.Summary}}</div></div>
+          <span class="badge dstatus-{{.Status}}">{{$L.T (print "entry.status." .Status)}}</span></div></li>
+      {{end}}</ul>
+      {{else}}<div class="card-body muted">{{.L.T "entries.none.decisions"}}</div>{{end}}
+    </section>
+
+    {{if $d.LastProgress}}{{$p := $d.LastProgress}}
+    <section class="card" aria-labelledby="prog">
+      <div class="card-head"><h2 id="prog" class="grow">{{.L.T "idea.last_progress"}}</h2><span class="small muted">{{$L.Date $p.Date}}</span></div>
+      <div class="card-body">
+        <p><a class="title" href="{{docURL $ws $id $p.Path ""}}">{{$p.Summary}}</a></p>
+        {{template "evidence" (dict "L" $L "E" $p.Evidence)}}
+      </div>
+    </section>
+    {{end}}
+  </div>
+
+  <div class="stack">
+    <section class="card" aria-labelledby="oq">
+      <div class="card-head"><h2 id="oq" class="grow">{{.L.T "dashboard.open_questions"}}</h2><span class="badge warn plain">{{len $d.Questions}}</span></div>
+      {{if $d.Questions}}<ul class="list">{{range $d.Questions}}
+        <li><div class="row"><span class="entry-id">{{.ID}}</span><div class="grow"><a class="title" href="{{docURL $ws $id .Path ""}}">{{.Title}}</a></div></div></li>
+      {{end}}</ul>{{else}}<div class="card-body muted">{{.L.T "dashboard.no_questions"}}</div>{{end}}
+    </section>
+
+    <section class="card" aria-labelledby="rel">
+      <div class="card-head"><h2 id="rel">{{.L.T "idea.relations"}}</h2></div>
+      <div class="card-body">
+        {{if $d.Relations}}<ul class="relations">{{range $d.Relations}}
+          <li><span class="rel-type">{{if .Incoming}}← {{$L.T (print "rel.in." .Type)}}{{else}}{{$L.T (print "rel." .Type)}} →{{end}}</span><br>
+            <a href="{{ideaURL $ws .Target.ID}}">{{.Target.Title}}</a> {{template "status" (dict "L" $L "S" .Target.Status)}}</li>
+        {{end}}</ul>{{else}}<p class="muted small">{{.L.T "idea.no_relations"}}</p>{{end}}
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="last">
+      <div class="card-head"><h2 id="last" class="grow">{{.L.T "idea.last_change"}}</h2><a class="small" href="{{ideaURL $ws $id}}history">{{.L.N "idea.commits" $d.CommitCount}}</a></div>
+      <div class="card-body">
+        <a class="commit-msg" href="{{commitURL $ws $id $d.LastCommit.ID}}">{{$d.LastCommit.Message}}</a>
+        {{template "commitmeta" (dict "L" $L "C" $d.LastCommit "WS" $ws "Idea" $id "Now" $now)}}
+      </div>
+    </section>
+
+    <section class="card card-pad" aria-labelledby="facts">
+      <h2 id="facts">{{.L.T "idea.facts"}}</h2>
+      <dl class="kv small">
+        <dt>ID</dt><dd class="mono small">{{$id}}</dd>
+        <dt>{{.L.T "idea.created"}}</dt><dd>{{.L.Date $d.CreatedAt}}</dd>
+        {{if and (.Has "access.manage") (eq .WS.Type "team") (or (eq .WS.Role "owner") (eq .WS.Role "admin"))}}<dt>{{.L.T "access.title"}}</dt><dd><a href="{{ideaURL $ws $id}}access">{{if .Idea.Restricted}}{{.L.T "idea.restricted"}}{{else}}{{.L.T "access.open"}}{{end}} · {{.L.T "settings.manage_access"}}</a></dd>{{end}}
+        {{if .Has "export"}}<dt>{{.L.T "idea.export"}}</dt><dd><form class="inline-actions" method="post" action="{{ideaURL $ws $id}}export">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <button class="btn sm" type="{{if .Demo}}button" disabled{{else}}submit"{{end}} name="format" value="zip" title="{{.L.T "idea.export_zip_hint"}}">{{template "icon" "download"}} ZIP</button>
+          <button class="btn sm" type="{{if .Demo}}button" disabled{{else}}submit"{{end}} name="format" value="bundle" title="{{.L.T "idea.export_bundle_hint"}}">{{template "icon" "download"}} Git-Bundle</button>
+        </form></dd>{{end}}
+      </dl>
+    </section>
+  </div>
+</div>
+{{end}}

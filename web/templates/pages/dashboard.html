@@ -1,0 +1,95 @@
+{{define "content"}}
+{{$d := .Data}}{{$L := .L}}{{$ws := .WS.ID}}{{$now := .Now}}
+<div class="page-head">
+  <div class="grow">
+    <div class="eyebrow">{{.WS.Name}}</div>
+    <h1>{{.L.T "dashboard.greeting" "name" .User.Name}}</h1>
+    <p>{{.L.T "dashboard.lead"}}</p>
+  </div>
+  <a class="btn" href="/w/{{$ws}}/ideas">{{template "icon" "bulb"}} {{.L.T "dashboard.all_ideas"}}</a>
+</div>
+
+<div class="stat-row">
+  <div class="stat"><div class="value">{{.WS.IdeaCount}}</div><div class="label">{{.L.T "dashboard.stat.ideas"}}</div></div>
+  <div class="stat"><div class="value">{{add (count $d.StatusCounts "in_development") (count $d.StatusCounts "ready")}}</div><div class="label">{{.L.T "dashboard.stat.active"}}</div></div>
+  <div class="stat"><div class="value">{{len $d.OpenQuestions}}</div><div class="label">{{.L.T "dashboard.stat.questions"}}</div></div>
+  <div class="stat"><div class="value">{{.WS.Quota.StoragePercent}}&#8239;%</div><div class="label">{{.L.T "dashboard.stat.storage" "used" (.L.Bytes .WS.Quota.StorageBytes) "max" (.L.Bytes .WS.Quota.MaxStorage)}}</div></div>
+</div>
+
+<div class="grid grid-main">
+  <div class="stack">
+    <section class="card" aria-labelledby="recent">
+      <div class="card-head"><h2 id="recent" class="grow">{{.L.T "dashboard.recent"}}</h2><a class="small" href="/w/{{$ws}}/ideas">{{.L.T "dashboard.show_all"}}</a></div>
+      {{if $d.Recent}}
+      <ul class="list">
+        {{range $d.Recent}}
+        <li><div class="row">
+          <div class="grow">
+            <a class="title" href="{{ideaURL $ws .ID}}">{{.Title}}</a>
+            {{if .Restricted}}<span class="lock" title="{{$L.T "idea.restricted_hint"}}">{{template "icon" "lock"}}</span>{{end}}
+            <div class="sub">{{.Summary}}</div>
+          </div>
+          <div class="nowrap small muted">{{template "status" (dict "L" $L "S" .Status)}}<br>{{$L.Ago .UpdatedAt $now}}</div>
+        </div></li>
+        {{end}}
+      </ul>
+      {{else}}<div class="card-body">{{template "emptyws" $}}</div>{{end}}
+    </section>
+
+    <section class="card" aria-labelledby="activity">
+      <div class="card-head"><h2 id="activity" class="grow">{{.L.T "dashboard.activity"}}</h2></div>
+      <div class="card-body">
+        {{if not $d.Activity}}<p class="muted">{{.L.T "dashboard.no_activity"}}</p>{{end}}
+        <ol class="timeline">
+          {{range $d.Activity}}
+          <li><span class="dot"></span>
+            <a class="commit-msg" href="{{commitURL $ws .Idea.ID .Commit.ID}}">{{.Commit.Message}}</a>
+            <span class="muted small">· <a href="{{ideaURL $ws .Idea.ID}}">{{.Idea.Title}}</a></span>
+            {{template "commitmeta" (dict "L" $L "C" .Commit "WS" $ws "Idea" .Idea.ID "Now" $now)}}
+          </li>
+          {{end}}
+        </ol>
+      </div>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card" aria-labelledby="dist">
+      <div class="card-head"><h2 id="dist">{{.L.T "dashboard.by_status"}}</h2></div>
+      <div class="card-body">
+        <ul class="dist">
+          {{$max := maxCount $d.StatusCounts}}
+          {{range statusList}}
+          <li><a href="{{qs (print "/w/" $ws "/ideas") "status" (print .)}}">{{$L.T (print "status." .)}}</a>
+            <meter min="0" max="{{$max}}" value="{{count $d.StatusCounts .}}" aria-label="{{$L.T (print "status." .)}}"></meter>
+            <span class="num">{{count $d.StatusCounts .}}</span></li>
+          {{end}}
+        </ul>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="oq">
+      <div class="card-head"><h2 id="oq" class="grow">{{.L.T "dashboard.open_questions"}}</h2><span class="badge warn plain">{{len $d.OpenQuestions}}</span></div>
+      {{if $d.OpenQuestions}}
+      <ul class="list">
+        {{range $d.OpenQuestions}}
+        <li><div class="row"><span class="entry-id">{{.Entry.ID}}</span>
+          <div class="grow"><a class="title" href="{{docURL $ws .Idea.ID .Entry.Path ""}}">{{.Entry.Title}}</a>
+          <div class="sub">{{.Idea.Title}} · {{$L.Date .Entry.Date}}</div></div></div></li>
+        {{end}}
+      </ul>
+      {{else}}<div class="card-body muted">{{.L.T "dashboard.no_questions"}}</div>{{end}}
+    </section>
+
+    <section class="card card-pad" aria-labelledby="mcp">
+      <h2 id="mcp">{{.L.T "dashboard.connect.title"}}</h2>
+      <p class="small muted">{{.L.T "dashboard.connect.text"}}</p>
+      <pre class="source card mono small">claude mcp add --transport http gopensieve {{.MCPURL}}</pre>
+    </section>
+  </div>
+</div>
+{{end}}
+
+{{define "emptyws"}}
+<div class="empty"><img src="/static/img/logo-256.png" alt=""><p>{{.L.T "ideas.empty_ws"}}</p></div>
+{{end}}

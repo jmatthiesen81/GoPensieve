@@ -1,0 +1,24 @@
+{{define "content"}}
+{{$d := .Data}}{{$L := .L}}{{$ws := .WS.ID}}{{$id := .Idea.ID}}
+{{template "ideahead" .}}
+<section class="card" aria-labelledby="e">
+  <div class="card-head"><h2 id="e" class="grow">{{.L.T (print "entries." $d.Kind)}}</h2>
+    <span class="small muted">{{.L.T (print "entries.hint." $d.Kind)}}</span></div>
+  {{if $d.Entries}}
+  {{range $d.Entries}}
+  <article class="entry">
+    <h3><span class="entry-id">{{.ID}}</span> <a href="{{docURL $ws $id .Path ""}}">{{.Title}}</a>
+      {{if .Status}}<span class="badge dstatus-{{.Status}}">{{$L.T (print "entry.status." .Status)}}</span>{{end}}</h3>
+    <div class="meta">
+      {{if not .Date.IsZero}}<span class="meta-item">{{template "icon" "clock"}} {{$L.Date .Date}}</span>{{end}}
+      <span class="meta-item mono">{{template "icon" "file"}} {{.Path}}</span>
+      {{if .DecidedBy}}<span class="meta-item">{{template "icon" "user"}} {{$L.T "entry.decided_by" "who" .DecidedBy}}</span>
+      {{else if eq .Type "decision"}}<span class="meta-item">{{template "icon" "alert"}} {{$L.T "entry.awaiting"}}</span>{{end}}
+    </div>
+    <p>{{.Summary}}</p>
+    {{template "evidence" (dict "L" $L "E" .Evidence)}}
+  </article>
+  {{end}}
+  {{else}}<div class="card-body"><div class="empty">{{.L.T (print "entries.none." $d.Kind)}}</div></div>{{end}}
+</section>
+{{end}}

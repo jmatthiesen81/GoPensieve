@@ -1,0 +1,30 @@
+{{define "content"}}
+{{$d := .Data}}{{$L := .L}}
+{{template "ideahead" .}}
+<section class="card" aria-labelledby="acc">
+  <div class="card-head"><h2 id="acc" class="grow">{{.L.T "access.title"}}</h2></div>
+  <form method="post" action="/w/{{.WS.ID}}/ideas/{{.Idea.ID}}/access">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <div class="card-body">
+      <label class="checkbox"><input type="checkbox" name="restricted" value="1"{{if $d.Restricted}} checked{{end}}>
+        <span><strong>{{.L.T "access.restrict"}}</strong><br><span class="small muted">{{.L.T "settings.restricted_hint"}}</span></span></label>
+    </div>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>{{.L.T "settings.member"}}</th><th>{{.L.T "settings.role"}}</th><th>{{.L.T "access.permission"}}</th></tr></thead>
+      <tbody>{{range $d.Members}}
+        <tr><td><div class="person"><span class="avatar">{{initials .Name}}</span><div><strong>{{.Name}}</strong><br><span class="small muted">{{.Email}}</span></div></div></td>
+        <td><span class="badge role">{{$L.T (print "role." .Role)}}</span></td>
+        <td>{{if .Implicit}}<span class="small muted">{{$L.T "access.implicit"}}</span>{{else}}
+          <label class="visually-hidden" for="p-{{.UserID}}">{{$L.T "access.permission"}}</label>
+          <select id="p-{{.UserID}}" name="perm.{{.UserID}}">
+            <option value=""{{if eq .Permission ""}} selected{{end}}>{{$L.T "access.none"}}</option>
+            <option value="reader"{{if eq .Permission "reader"}} selected{{end}}>{{$L.T "access.reader"}}</option>
+            {{if ne .Role "viewer"}}<option value="writer"{{if eq .Permission "writer"}} selected{{end}}>{{$L.T "access.writer"}}</option>
+            <option value="owner"{{if eq .Permission "owner"}} selected{{end}}>{{$L.T "access.owner"}}</option>{{end}}
+          </select>{{end}}</td></tr>
+      {{end}}</tbody>
+    </table></div>
+    <div class="card-body"><button class="btn primary" type="submit">{{.L.T "common.save"}}</button></div>
+  </form>
+</section>
+{{end}}

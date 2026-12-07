@@ -1,0 +1,51 @@
+{{define "content"}}
+{{$d := .Data}}{{$L := .L}}{{$ws := .WS.ID}}
+<div class="page-head">
+  <div class="grow">
+    <div class="eyebrow">{{.WS.Name}}</div>
+    <h1>{{.L.T "import.title"}}</h1>
+    <p>{{.L.T "import.lead"}}</p>
+  </div>
+  <a class="btn" href="/w/{{$ws}}/ideas">{{.L.T "ideas.title"}}</a>
+</div>
+{{if $d.Error}}<div class="flash error" role="alert">{{template "icon" "alert"}}<span>{{$d.Error}}{{if $d.Detail}}<br><code class="small">{{$d.Detail}}</code>{{end}}</span></div>{{end}}
+{{with $d.Result}}
+<section class="card" aria-labelledby="res">
+  <div class="card-head"><h2 id="res" class="grow">{{$L.T "import.result"}}</h2></div>
+  <ul class="list">{{range .Ideas}}
+    <li><div class="row"><span class="ws-icon">{{template "icon" "bulb"}}</span><div class="grow"><a class="title" href="/w/{{$ws}}/ideas/{{.ID}}/">{{.Title}}</a>
+      {{if .Snapshot}}<div class="sub">{{$L.T "import.snapshot_done"}}</div>{{end}}</div>
+      <a class="btn sm" href="/w/{{$ws}}/ideas/{{.ID}}/history">{{template "icon" "history"}} {{$L.T "idea.tab.history"}}</a></div></li>
+  {{end}}</ul>
+  {{if .Warnings}}
+  <div class="card-body">
+    <h3 class="small">{{$L.N "import.warnings" (len .Warnings)}}</h3>
+    <ul class="bullets small">{{range .Warnings}}<li>{{.}}</li>{{end}}</ul>
+  </div>
+  {{end}}
+</section>
+{{end}}
+<div class="grid grid-main">
+  <section class="card card-pad" aria-labelledby="up">
+    <h2 id="up">{{.L.T "import.upload"}}</h2>
+    <form method="post" action="/w/{{$ws}}/import" enctype="multipart/form-data">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="field"><label for="file">{{.L.T "import.file"}}</label>
+        <input id="file" type="file" name="file" accept=".bundle,.zip" required>
+        <p class="hint">{{.L.T "import.limit_hint" "max" (.L.Bytes $d.MaxBytes)}}</p></div>
+      <label class="checkbox"><input type="checkbox" name="snapshot" value="1"><span><strong>{{.L.T "import.snapshot"}}</strong><br><span class="small muted">{{.L.T "import.snapshot_hint"}}</span></span></label>
+      <p></p>
+      <button class="btn primary" type="{{if .Demo}}button" disabled{{else}}submit"{{end}}>{{template "icon" "upload"}} {{.L.T "import.submit"}}</button>
+    </form>
+  </section>
+  <section class="card card-pad" aria-labelledby="fmt">
+    <h2 id="fmt">{{.L.T "import.formats"}}</h2>
+    <ul class="bullets small">
+      <li>{{.L.T "import.format_bundle"}}</li>
+      <li>{{.L.T "import.format_archive"}}</li>
+      <li>{{.L.T "import.format_zip"}}</li>
+    </ul>
+    <p class="hint">{{.L.T "import.rules"}}</p>
+  </section>
+</div>
+{{end}}

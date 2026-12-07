@@ -1,0 +1,18 @@
+# Local settings and secrets; .env (shared defaults) and .env.local.example are committed.
+.env.local
+/gopensieve
+/data/
+backup/
+
+# Runtime data of the containers; only the directory placeholders are tracked.
+/volumes/**
+!/volumes/*/
+!/volumes/*/.gitkeep
+
+# Per-machine Compose overrides and personal notes.
+/compose.override.yaml
+/BUILDING.md
+
+# Tooling
+.codegraph/
+.idea/
