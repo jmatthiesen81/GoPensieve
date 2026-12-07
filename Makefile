@@ -3,8 +3,8 @@ GO_IMAGE ?= golang:1.27
 DOCKER_GO = docker run --rm -u "$$(id -u):$$(id -g)" -e HOME=/tmp -e GOCACHE=/tmp/gocache \
 	-v "$(CURDIR)":/src -w /src $(GO_IMAGE)
 
-GOVULNCHECK_VERSION ?= v1.1.4
-TRIVY_IMAGE ?= aquasec/trivy:0.58.2
+GOVULNCHECK_VERSION ?= v1.10.0
+TRIVY_IMAGE ?= aquasec/trivy:0.77.0
 FUZZTIME ?= 30s
 FUZZ_TARGETS = FuzzClean:./internal/storage/repopath FuzzParseIdea:./internal/domain FuzzStructured:./internal/domain FuzzRender:./internal/markdown FuzzParseQuery:./internal/store FuzzDiff:./internal/textdiff FuzzReadZip:./internal/service FuzzImportBundle:./internal/storage/gitrepo
 
