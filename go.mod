@@ -6,7 +6,7 @@ require (
 	github.com/go-git/go-git/v5 v5.19.4
 	github.com/google/uuid v1.6.0
 	github.com/microcosm-cc/bluemonday v1.0.27
-	github.com/modelcontextprotocol/go-sdk v1.9.0
+	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/yuin/goldmark v1.8.7
 	golang.org/x/crypto v0.60.0
 	golang.org/x/sys v0.50.0
